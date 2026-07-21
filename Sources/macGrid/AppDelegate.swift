@@ -16,8 +16,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.onToggleEnabled = { [weak self] in self?.session.reloadConfiguration() }
         statusItem.onOpenLicense = { [weak self] in self?.openLicense() }
 
-        if case .expired = LicenseManager.shared.status {
-            notifyTrialExpired()
+        LicenseManager.shared.revalidate() // re-check with the server (async, offline-safe)
+        switch LicenseManager.shared.status {
+        case .expired: notifyTrialExpired()
+        case .blocked(let reason): notifyBlocked(reason)
+        default: break
         }
 
         NotificationCenter.default.addObserver(self,
@@ -90,6 +93,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             licenseWindow = LicenseWindowController()
         }
         licenseWindow?.showWindow()
+    }
+
+    private func notifyBlocked(_ reason: String) {
+        let alert = NSAlert()
+        alert.messageText = "macGrid: licencia no válida"
+        alert.informativeText = reason
+        alert.addButton(withTitle: "Introducir licencia…")
+        alert.addButton(withTitle: "Más tarde")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn { openLicense() }
     }
 
     private func notifyTrialExpired() {

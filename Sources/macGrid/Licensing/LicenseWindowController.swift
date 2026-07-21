@@ -95,6 +95,9 @@ final class LicenseWindowController: NSWindowController {
         case .expired:
             statusLabel.stringValue = "Prueba caducada — activa una licencia para seguir usando macGrid"
             statusLabel.textColor = .systemRed
+        case .blocked(let reason):
+            statusLabel.stringValue = "⚠︎ " + reason
+            statusLabel.textColor = .systemRed
         }
     }
 
@@ -102,14 +105,32 @@ final class LicenseWindowController: NSWindowController {
 
     @objc private func activate() {
         let key = keyTextView.string
-        if LicenseManager.shared.activate(key) {
-            resultLabel.stringValue = "¡Licencia activada! Gracias."
-            resultLabel.textColor = .systemGreen
-        } else {
-            resultLabel.stringValue = "La clave no es válida. Revisa que la copiaste completa."
-            resultLabel.textColor = .systemRed
+        resultLabel.stringValue = "Verificando…"
+        resultLabel.textColor = .secondaryLabelColor
+        LicenseManager.shared.activate(key) { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .success:
+                self.resultLabel.stringValue = "¡Licencia activada! Gracias."
+                self.resultLabel.textColor = .systemGreen
+            case .invalidKey:
+                self.resultLabel.stringValue = "La clave no es válida. Revisa que la copiaste completa."
+                self.resultLabel.textColor = .systemRed
+            case .revoked:
+                self.resultLabel.stringValue = "Esta licencia ha sido revocada."
+                self.resultLabel.textColor = .systemRed
+            case .deviceLimit(let used, let limit):
+                self.resultLabel.stringValue = "Límite de dispositivos alcanzado (\(used)/\(limit)). Desactiva uno desde tu cuenta para continuar."
+                self.resultLabel.textColor = .systemRed
+            case .notFound:
+                self.resultLabel.stringValue = "Licencia no encontrada."
+                self.resultLabel.textColor = .systemRed
+            case .network:
+                self.resultLabel.stringValue = "No se pudo contactar con el servidor. Revisa tu conexión e inténtalo de nuevo."
+                self.resultLabel.textColor = .systemRed
+            }
+            self.refresh()
         }
-        refresh()
     }
 
     @objc private func buy() {

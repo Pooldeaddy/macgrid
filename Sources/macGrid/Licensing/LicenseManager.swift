@@ -29,6 +29,11 @@ final class LicenseManager {
     /// Where users buy a license. Replace with your real store URL.
     static let storeURL = URL(string: "https://TU-TIENDA.example.com/macgrid")!
 
+    /// Base URL of your licensing API (online activation). While it still holds
+    /// the placeholder host, the app runs in offline-only mode (signature only).
+    static let apiBaseURL = "https://TU-TIENDA.example.com"
+    var onlineEnabled: Bool { !LicenseManager.apiBaseURL.contains("TU-") }
+
     let trialDays = 14
 
     private let defaults = UserDefaults.standard
@@ -36,6 +41,9 @@ final class LicenseManager {
         static let firstLaunch = "license.firstLaunch"
         static let lastSeen = "license.lastSeen"
         static let licenseString = "license.string"
+        static let serverInvalid = "license.serverInvalid"
+        static let serverReason = "license.serverReason"
+        static let lastValidated = "license.lastValidated"
     }
 
     /// Trial start, reconciled across UserDefaults and an Application Support
@@ -55,6 +63,26 @@ final class LicenseManager {
         case licensed(name: String)
         case trial(daysRemaining: Int)
         case expired
+        case blocked(reason: String)   // revoked or deauthorized by the server
+    }
+
+    /// Outcome of an activation attempt (surfaced to the UI).
+    enum ActivationResult {
+        case success
+        case invalidKey
+        case revoked
+        case deviceLimit(used: Int, limit: Int)
+        case notFound
+        case network
+    }
+
+    private enum ValidateOutcome {
+        case valid
+        case revoked
+        case deviceLimit(used: Int, limit: Int)
+        case notFound
+        case notActive
+        case network
     }
 
     private init() {
@@ -106,6 +134,10 @@ final class LicenseManager {
         // Re-verify the stored license cryptographically every time.
         if let stored = defaults.string(forKey: Keys.licenseString),
            let payload = verify(stored) {
+            if defaults.bool(forKey: Keys.serverInvalid) {
+                return .blocked(reason: defaults.string(forKey: Keys.serverReason)
+                                ?? "Esta licencia no es válida en este equipo.")
+            }
             return .licensed(name: payload.name)
         }
         let remaining = trialDaysRemaining
@@ -116,7 +148,7 @@ final class LicenseManager {
     var isActive: Bool {
         switch status {
         case .licensed, .trial: return true
-        case .expired: return false
+        case .expired, .blocked: return false
         }
     }
 
@@ -127,18 +159,118 @@ final class LicenseManager {
 
     // MARK: - Activation
 
-    @discardableResult
-    func activate(_ raw: String) -> Bool {
+    /// Activate a license key. Verifies the signature offline, then (if online
+    /// mode is configured) registers this device with the server, enforcing
+    /// revocation and the device limit. Completion runs on the main thread.
+    func activate(_ raw: String, completion: @escaping (ActivationResult) -> Void) {
         let key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard verify(key) != nil else { return false }
-        defaults.set(key, forKey: Keys.licenseString)
-        NotificationCenter.default.post(name: LicenseManager.didChange, object: self)
-        return true
+        guard verify(key) != nil else { completion(.invalidKey); return }
+
+        guard onlineEnabled else {
+            storeLicensed(key)
+            completion(.success)
+            return
+        }
+
+        validateOnline(key: key, mode: "activate") { [weak self] outcome in
+            guard let self else { return }
+            switch outcome {
+            case .valid:
+                self.storeLicensed(key)
+                completion(.success)
+            case .revoked:
+                completion(.revoked)
+            case .deviceLimit(let u, let l):
+                completion(.deviceLimit(used: u, limit: l))
+            case .notFound, .notActive:
+                completion(.notFound)
+            case .network:
+                completion(.network)
+            }
+        }
     }
 
     func deactivate() {
         defaults.removeObject(forKey: Keys.licenseString)
+        defaults.set(false, forKey: Keys.serverInvalid)
+        defaults.removeObject(forKey: Keys.serverReason)
         NotificationCenter.default.post(name: LicenseManager.didChange, object: self)
+    }
+
+    /// Re-check the stored license with the server (call on launch). Only an
+    /// explicit negative answer blocks the app; network errors keep it working.
+    func revalidate() {
+        guard onlineEnabled,
+              let stored = defaults.string(forKey: Keys.licenseString),
+              verify(stored) != nil else { return }
+        validateOnline(key: stored, mode: "check") { [weak self] outcome in
+            guard let self else { return }
+            switch outcome {
+            case .valid:
+                self.defaults.set(false, forKey: Keys.serverInvalid)
+                self.defaults.removeObject(forKey: Keys.serverReason)
+                self.defaults.set(Date().timeIntervalSince1970, forKey: Keys.lastValidated)
+                NotificationCenter.default.post(name: LicenseManager.didChange, object: self)
+            case .revoked:
+                self.blockLicense("Esta licencia ha sido revocada.")
+            case .notFound:
+                self.blockLicense("Licencia no encontrada.")
+            case .notActive, .deviceLimit:
+                self.blockLicense("Este equipo ya no está autorizado. Vuelve a activarlo.")
+            case .network:
+                break // offline: keep working
+            }
+        }
+    }
+
+    private func storeLicensed(_ key: String) {
+        defaults.set(key, forKey: Keys.licenseString)
+        defaults.set(false, forKey: Keys.serverInvalid)
+        defaults.removeObject(forKey: Keys.serverReason)
+        defaults.set(Date().timeIntervalSince1970, forKey: Keys.lastValidated)
+        NotificationCenter.default.post(name: LicenseManager.didChange, object: self)
+    }
+
+    private func blockLicense(_ reason: String) {
+        defaults.set(true, forKey: Keys.serverInvalid)
+        defaults.set(reason, forKey: Keys.serverReason)
+        NotificationCenter.default.post(name: LicenseManager.didChange, object: self)
+    }
+
+    private func validateOnline(key: String, mode: String,
+                                completion: @escaping (ValidateOutcome) -> Void) {
+        guard let url = URL(string: LicenseManager.apiBaseURL + "/api/validate") else {
+            completion(.network); return
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.timeoutInterval = 10
+        let body: [String: Any] = [
+            "key": key,
+            "deviceId": DeviceIdentity.id,
+            "deviceName": DeviceIdentity.name,
+            "mode": mode
+        ]
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+
+        URLSession.shared.dataTask(with: req) { data, _, error in
+            func done(_ o: ValidateOutcome) { DispatchQueue.main.async { completion(o) } }
+            guard error == nil, let data,
+                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                done(.network); return
+            }
+            if (json["valid"] as? Bool) == true { done(.valid); return }
+            switch json["reason"] as? String {
+            case "revoked": done(.revoked)
+            case "device_limit":
+                done(.deviceLimit(used: json["devicesUsed"] as? Int ?? 0,
+                                  limit: json["deviceLimit"] as? Int ?? 0))
+            case "not_active": done(.notActive)
+            case "not_found": done(.notFound)
+            default: done(.network)
+            }
+        }.resume()
     }
 
     // MARK: - Verification

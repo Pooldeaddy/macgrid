@@ -85,6 +85,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
                 statusItem.title = "Prueba: \(days) día(s) restantes"
             case .expired:
                 statusItem.title = "Prueba caducada"
+            case .blocked:
+                statusItem.title = "Licencia bloqueada"
             }
         }
         if case .licensed = LicenseManager.shared.status {
