@@ -4,20 +4,29 @@ import AppKit
 /// an edge or corner (Aero-Snap style).
 enum SnapZone: Equatable {
     case none
-    case maximize          // top edge → whole visible frame
-    case left              // left edge → left half
-    case right             // right edge → right half
-    case topLeft, topRight, bottomLeft, bottomRight   // corners → quarters
+    case maximize          // whole visible frame
+    case center            // keep current size, centered on screen
+    case left              // left half
+    case right             // right half
+    case topLeft, topRight, bottomLeft, bottomRight   // quarters
 
     /// The target frame in Cocoa (bottom-left) coordinates, based on the
     /// screen's visible frame (so snapped windows clear the menu bar and Dock).
-    func cocoaFrame(for screen: NSScreen) -> CGRect {
+    /// `windowSize` is only used by `.center`.
+    func cocoaFrame(for screen: NSScreen, windowSize: CGSize? = nil) -> CGRect {
         let vf = screen.visibleFrame
         let hw = vf.width / 2
         let hh = vf.height / 2
         switch self {
         case .none, .maximize:
             return vf
+        case .center:
+            let size = windowSize ?? vf.size
+            let w = min(size.width, vf.width)
+            let h = min(size.height, vf.height)
+            return CGRect(x: vf.minX + (vf.width - w) / 2,
+                          y: vf.minY + (vf.height - h) / 2,
+                          width: w, height: h)
         case .left:
             return CGRect(x: vf.minX, y: vf.minY, width: hw, height: vf.height)
         case .right:
@@ -35,11 +44,13 @@ enum SnapZone: Equatable {
 
     /// Determines the snap zone for a cursor position (Quartz coordinates) on a
     /// screen. `threshold` is the edge proximity in points; corners live at the
-    /// ends of each edge.
+    /// ends of each edge. `centerEdge` picks which of the top/bottom edges
+    /// centers the window (the other maximizes).
     static func detect(atQuartz point: CGPoint,
                        screen: NSScreen,
                        threshold t: CGFloat,
-                       corners: Bool) -> SnapZone {
+                       corners: Bool,
+                       centerEdge: CenterEdge) -> SnapZone {
         let p = CoordinateSpace.cocoa(fromQuartz: point)
         let f = screen.frame
         let reach = max(100, t * 4) // how far along an edge a corner extends
@@ -52,7 +63,12 @@ enum SnapZone: Equatable {
         if nearTop {
             if corners && p.x <= f.minX + reach { return .topLeft }
             if corners && p.x >= f.maxX - reach { return .topRight }
-            return .maximize
+            return centerEdge == .top ? .center : .maximize
+        }
+        if nearBottom {
+            if corners && p.x <= f.minX + reach { return .bottomLeft }
+            if corners && p.x >= f.maxX - reach { return .bottomRight }
+            return centerEdge == .bottom ? .center : .maximize
         }
         if nearLeft {
             if corners && p.y >= f.maxY - reach { return .topLeft }
@@ -64,7 +80,6 @@ enum SnapZone: Equatable {
             if corners && p.y <= f.minY + reach { return .bottomRight }
             return .right
         }
-        _ = nearBottom
         return .none
     }
 }

@@ -38,11 +38,13 @@ Arrastra una ventana **por su barra de título** hacia un borde o esquina de la 
 aparece una previsualización y, al soltar, la ventana ocupa esa zona.
 
 - **Borde superior** → pantalla completa.
+- **Borde inferior** (junto al Dock) → **centrar la ventana** manteniendo su tamaño.
 - **Borde izquierdo / derecho** → mitad izquierda / derecha.
 - **Esquinas** → cuartos de pantalla (configurable).
 
-Funciona en cualquier pantalla (multi-monitor). En Ajustes se puede desactivar, ajustar la
-**sensibilidad de borde** (a qué distancia se activa) y activar/desactivar los cuartos.
+El borde que centra (inferior o superior) es **intercambiable** en Ajustes; el otro borde
+maximiza. Funciona en cualquier pantalla (multi-monitor). En Ajustes se puede desactivar,
+ajustar la **sensibilidad de borde** (a qué distancia se activa) y activar/desactivar los cuartos.
 
 ## Ajustes
 

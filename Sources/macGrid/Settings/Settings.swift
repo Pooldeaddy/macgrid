@@ -1,5 +1,19 @@
 import AppKit
 
+/// Which screen edge triggers the "center window" snap. The opposite edge
+/// (top/bottom) then triggers maximize.
+enum CenterEdge: Int, CaseIterable {
+    case bottom = 0
+    case top = 1
+
+    var displayName: String {
+        switch self {
+        case .bottom: return "Inferior"
+        case .top: return "Superior"
+        }
+    }
+}
+
 /// App-wide preferences, backed by UserDefaults. A `.settingsChanged`
 /// notification is posted whenever any value is mutated so that the overlay,
 /// the event tap and the hotkey can reconfigure themselves live.
@@ -28,6 +42,7 @@ final class Settings {
             Keys.snapToEdges: true,
             Keys.edgeSnapThreshold: 22.0,
             Keys.edgeSnapCorners: true,
+            Keys.centerEdge: CenterEdge.bottom.rawValue,
             Keys.showCellNumbers: false,
             Keys.useVisibleFrame: true,
             Keys.mouseTriggerEnabled: true,
@@ -57,6 +72,7 @@ final class Settings {
         static let snapToEdges = "snapToEdges"
         static let edgeSnapThreshold = "edgeSnapThreshold"
         static let edgeSnapCorners = "edgeSnapCorners"
+        static let centerEdge = "centerEdge"
         static let showCellNumbers = "showCellNumbers"
         static let useVisibleFrame = "useVisibleFrame"
         static let mouseTriggerEnabled = "mouseTriggerEnabled"
@@ -159,6 +175,12 @@ final class Settings {
     var edgeSnapCorners: Bool {
         get { defaults.bool(forKey: Keys.edgeSnapCorners) }
         set { defaults.set(newValue, forKey: Keys.edgeSnapCorners); notifyChanged() }
+    }
+
+    /// Which edge centers the window (keeping its size); the other maximizes.
+    var centerEdge: CenterEdge {
+        get { CenterEdge(rawValue: defaults.integer(forKey: Keys.centerEdge)) ?? .bottom }
+        set { defaults.set(newValue.rawValue, forKey: Keys.centerEdge); notifyChanged() }
     }
 
     /// When true, the grid area excludes the menu bar and the Dock.

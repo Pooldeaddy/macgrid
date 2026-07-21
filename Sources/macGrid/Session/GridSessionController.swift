@@ -44,6 +44,7 @@ final class GridSessionController: NSObject, MouseTapDelegate {
 
     // Edge-snap drag tracking (title-bar drag towards a screen edge/corner).
     private var dragWindow: AXUIElement?
+    private var dragWindowSize: CGSize?
     private var dragStartPoint: CGPoint?
     private var dragArmed = false
     private var isDraggingWindow = false
@@ -302,6 +303,7 @@ final class GridSessionController: NSObject, MouseTapDelegate {
             && point.x >= frame.minX && point.x <= frame.maxX
         guard inTitleBar else { return }
         dragWindow = window
+        dragWindowSize = frame.size
         dragStartPoint = point
         dragArmed = true
         isDraggingWindow = false
@@ -322,14 +324,15 @@ final class GridSessionController: NSObject, MouseTapDelegate {
             snapZone = .none; snapScreen = nil; snapPreview.hide(); return
         }
         let zone = SnapZone.detect(atQuartz: point, screen: screen,
-                                   threshold: s.edgeSnapThreshold, corners: s.edgeSnapCorners)
+                                   threshold: s.edgeSnapThreshold, corners: s.edgeSnapCorners,
+                                   centerEdge: s.centerEdge)
         guard zone != snapZone || snapScreen?.frame != screen.frame else { return }
         snapZone = zone
         snapScreen = screen
         if zone == .none {
             snapPreview.hide()
         } else {
-            snapPreview.show(cocoaRect: zone.cocoaFrame(for: screen))
+            snapPreview.show(cocoaRect: zone.cocoaFrame(for: screen, windowSize: dragWindowSize))
         }
     }
 
@@ -337,7 +340,8 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         defer { resetDrag() }
         guard dragArmed, isDraggingWindow, snapZone != .none,
               let window = dragWindow, let screen = snapScreen else { return }
-        let quartzRect = CoordinateSpace.quartz(fromCocoa: snapZone.cocoaFrame(for: screen))
+        let quartzRect = CoordinateSpace.quartz(
+            fromCocoa: snapZone.cocoaFrame(for: screen, windowSize: dragWindowSize))
         // Apply just after the app finishes dropping the window, so we win.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) {
             AccessibilityManager.setFrame(quartzRect, of: window)
@@ -347,6 +351,7 @@ final class GridSessionController: NSObject, MouseTapDelegate {
     private func resetDrag() {
         snapPreview.hide()
         dragWindow = nil
+        dragWindowSize = nil
         dragStartPoint = nil
         dragArmed = false
         isDraggingWindow = false
