@@ -26,6 +26,9 @@ mkdir -p "$APP/Contents/Resources"
 
 cp "$BUILD_DIR/$APP_NAME" "$APP/Contents/MacOS/$APP_NAME"
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
+if [ -f "$ROOT/Resources/AppIcon.icns" ]; then
+    cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+fi
 
 # Ad-hoc code signature so the Accessibility (TCC) permission can be granted.
 # NOTE: ad-hoc signatures change on each rebuild, so macOS may ask to re-grant
