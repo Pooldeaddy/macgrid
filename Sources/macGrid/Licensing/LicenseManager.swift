@@ -34,8 +34,22 @@ final class LicenseManager {
     private let defaults = UserDefaults.standard
     private enum Keys {
         static let firstLaunch = "license.firstLaunch"
+        static let lastSeen = "license.lastSeen"
         static let licenseString = "license.string"
     }
+
+    /// Trial start, reconciled across UserDefaults and an Application Support
+    /// file so clearing one store doesn't reset the trial.
+    private let firstLaunchTS: Double
+
+    private struct TrialRecord: Codable { var first: Double; var lastSeen: Double }
+
+    private static let trialFileURL: URL = {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        let dir = base.appendingPathComponent("macGrid", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("trial.json")
+    }()
 
     enum Status: Equatable {
         case licensed(name: String)
@@ -44,9 +58,46 @@ final class LicenseManager {
     }
 
     private init() {
-        if defaults.object(forKey: Keys.firstLaunch) == nil {
-            defaults.set(Date().timeIntervalSince1970, forKey: Keys.firstLaunch)
+        let now = Date().timeIntervalSince1970
+        let record = Self.readTrial()
+
+        // Earliest known first-launch across both stores wins.
+        var firsts: [Double] = []
+        let dFirst = defaults.double(forKey: Keys.firstLaunch)
+        if dFirst > 0 { firsts.append(dFirst) }
+        if let r = record { firsts.append(r.first) }
+        let first = firsts.min() ?? now
+
+        let lastSeen = max(now, defaults.double(forKey: Keys.lastSeen), record?.lastSeen ?? 0)
+
+        firstLaunchTS = first
+        defaults.set(first, forKey: Keys.firstLaunch)
+        defaults.set(lastSeen, forKey: Keys.lastSeen)
+        Self.writeTrial(TrialRecord(first: first, lastSeen: lastSeen))
+    }
+
+    private static func readTrial() -> TrialRecord? {
+        guard let data = try? Data(contentsOf: trialFileURL) else { return nil }
+        return try? JSONDecoder().decode(TrialRecord.self, from: data)
+    }
+
+    private static func writeTrial(_ record: TrialRecord) {
+        if let data = try? JSONEncoder().encode(record) {
+            try? data.write(to: trialFileURL)
         }
+    }
+
+    /// Monotonic "now": never earlier than the last time the app ran, so
+    /// setting the clock back can't extend the trial. Persists at most hourly.
+    private func effectiveNow() -> Double {
+        let now = Date().timeIntervalSince1970
+        let stored = defaults.double(forKey: Keys.lastSeen)
+        let seen = max(now, stored)
+        if seen > stored + 3600 {
+            defaults.set(seen, forKey: Keys.lastSeen)
+            Self.writeTrial(TrialRecord(first: firstLaunchTS, lastSeen: seen))
+        }
+        return seen
     }
 
     // MARK: - Status
@@ -70,9 +121,7 @@ final class LicenseManager {
     }
 
     var trialDaysRemaining: Int {
-        let first = defaults.double(forKey: Keys.firstLaunch)
-        guard first > 0 else { return trialDays }
-        let elapsedDays = Int(floor((Date().timeIntervalSince1970 - first) / 86_400))
+        let elapsedDays = Int(floor((effectiveNow() - firstLaunchTS) / 86_400))
         return max(0, trialDays - elapsedDays)
     }
 
