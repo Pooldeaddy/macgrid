@@ -1,18 +1,5 @@
 import AppKit
 
-/// Which physical mouse button triggers the grid gesture.
-enum TriggerButton: Int, CaseIterable {
-    case right = 0
-    case middle = 1
-
-    var displayName: String {
-        switch self {
-        case .right: return "Botón derecho"
-        case .middle: return "Botón central"
-        }
-    }
-}
-
 /// App-wide preferences, backed by UserDefaults. A `.settingsChanged`
 /// notification is posted whenever any value is mutated so that the overlay,
 /// the event tap and the hotkey can reconfigure themselves live.
@@ -42,8 +29,8 @@ final class Settings {
             Keys.showCellNumbers: false,
             Keys.useVisibleFrame: true,
             Keys.mouseTriggerEnabled: true,
-            Keys.mouseButton: TriggerButton.right.rawValue,
-            Keys.mouseModifiers: Int(NSEvent.ModifierFlags.option.rawValue),
+            Keys.triggerLeftOption: true,
+            Keys.triggerLeftRight: true,
             Keys.hotkeyEnabled: true,
             Keys.hotkeyKeyCode: 5,   // 'g'
             Keys.hotkeyModifiers: Int(
@@ -69,8 +56,8 @@ final class Settings {
         static let showCellNumbers = "showCellNumbers"
         static let useVisibleFrame = "useVisibleFrame"
         static let mouseTriggerEnabled = "mouseTriggerEnabled"
-        static let mouseButton = "mouseButton"
-        static let mouseModifiers = "mouseModifiers"
+        static let triggerLeftOption = "triggerLeftOption"
+        static let triggerLeftRight = "triggerLeftRight"
         static let hotkeyEnabled = "hotkeyEnabled"
         static let hotkeyKeyCode = "hotkeyKeyCode"
         static let hotkeyModifiers = "hotkeyModifiers"
@@ -176,15 +163,16 @@ final class Settings {
         set { defaults.set(newValue, forKey: Keys.mouseTriggerEnabled); notifyChanged() }
     }
 
-    var mouseButton: TriggerButton {
-        get { TriggerButton(rawValue: defaults.integer(forKey: Keys.mouseButton)) ?? .right }
-        set { defaults.set(newValue.rawValue, forKey: Keys.mouseButton); notifyChanged() }
+    /// Gesture: left mouse button held together with the ⌥ Option key.
+    var triggerLeftOption: Bool {
+        get { defaults.bool(forKey: Keys.triggerLeftOption) }
+        set { defaults.set(newValue, forKey: Keys.triggerLeftOption); notifyChanged() }
     }
 
-    /// Modifier flags that must be held together with the mouse button.
-    var mouseModifiers: NSEvent.ModifierFlags {
-        get { NSEvent.ModifierFlags(rawValue: UInt(bitPattern: defaults.integer(forKey: Keys.mouseModifiers))) }
-        set { defaults.set(Int(newValue.rawValue), forKey: Keys.mouseModifiers); notifyChanged() }
+    /// Gesture: left and right mouse buttons pressed together (chord).
+    var triggerLeftRight: Bool {
+        get { defaults.bool(forKey: Keys.triggerLeftRight) }
+        set { defaults.set(newValue, forKey: Keys.triggerLeftRight); notifyChanged() }
     }
 
     // MARK: - Keyboard hotkey

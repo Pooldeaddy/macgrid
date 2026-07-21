@@ -17,11 +17,6 @@ final class SettingsWindowController: NSWindowController {
     private let startColorWell = NSColorWell()
     private let endColorWell = NSColorWell()
     private let highlightColorWell = NSColorWell()
-    private let mouseButtonPopup = NSPopUpButton()
-    private let modCommand = NSButton(checkboxWithTitle: "⌘", target: nil, action: nil)
-    private let modOption = NSButton(checkboxWithTitle: "⌥", target: nil, action: nil)
-    private let modControl = NSButton(checkboxWithTitle: "⌃", target: nil, action: nil)
-    private let modShift = NSButton(checkboxWithTitle: "⇧", target: nil, action: nil)
     private let hotkeyRecorder = KeyRecorderButton()
 
     convenience init() {
@@ -88,20 +83,10 @@ final class SettingsWindowController: NSWindowController {
         stack.addArrangedSubview(checkbox("Excluir barra de menús y Dock", action: #selector(visibleFrameChanged), tag: 2))
         stack.addArrangedSubview(checkbox("Ajustar bordes a la rejilla (snap)", action: #selector(snapChanged), tag: 3))
 
-        stack.addArrangedSubview(section("Activación con ratón"))
-        stack.addArrangedSubview(checkbox("Habilitar gesto de ratón", action: #selector(mouseTriggerChanged), tag: 4))
-
-        mouseButtonPopup.addItems(withTitles: TriggerButton.allCases.map { $0.displayName })
-        mouseButtonPopup.target = self; mouseButtonPopup.action = #selector(mouseButtonChanged)
-        stack.addArrangedSubview(labeledRow("Botón", control: mouseButtonPopup))
-
-        for b in [modCommand, modOption, modControl, modShift] {
-            b.target = self; b.action = #selector(modifiersChanged)
-        }
-        let modStack = NSStackView(views: [modControl, modOption, modShift, modCommand])
-        modStack.orientation = .horizontal
-        modStack.spacing = 10
-        stack.addArrangedSubview(labeledRow("Modificadores", control: modStack))
+        stack.addArrangedSubview(section("Gestos de ratón"))
+        stack.addArrangedSubview(checkbox("Habilitar gestos de ratón", action: #selector(mouseTriggerChanged), tag: 4))
+        stack.addArrangedSubview(checkbox("Clic izquierdo + ⌥ Opción", action: #selector(triggerLeftOptionChanged), tag: 7))
+        stack.addArrangedSubview(checkbox("Clic izquierdo + clic derecho", action: #selector(triggerLeftRightChanged), tag: 8))
 
         stack.addArrangedSubview(section("Atajo de teclado"))
         stack.addArrangedSubview(checkbox("Habilitar atajo global", action: #selector(hotkeyEnabledChanged), tag: 5))
@@ -199,11 +184,6 @@ final class SettingsWindowController: NSWindowController {
         startColorWell.color = settings.gradientStart
         endColorWell.color = settings.gradientEnd
         highlightColorWell.color = settings.highlightColor
-        mouseButtonPopup.selectItem(at: settings.mouseButton.rawValue)
-        modCommand.state = settings.mouseModifiers.contains(.command) ? .on : .off
-        modOption.state = settings.mouseModifiers.contains(.option) ? .on : .off
-        modControl.state = settings.mouseModifiers.contains(.control) ? .on : .off
-        modShift.state = settings.mouseModifiers.contains(.shift) ? .on : .off
         hotkeyRecorder.refreshTitle()
         setCheckbox(tag: 1, settings.showCellNumbers)
         setCheckbox(tag: 2, settings.useVisibleFrame)
@@ -211,6 +191,8 @@ final class SettingsWindowController: NSWindowController {
         setCheckbox(tag: 4, settings.mouseTriggerEnabled)
         setCheckbox(tag: 5, settings.hotkeyEnabled)
         setCheckbox(tag: 6, LoginItem.isEnabled)
+        setCheckbox(tag: 7, settings.triggerLeftOption)
+        setCheckbox(tag: 8, settings.triggerLeftRight)
     }
 
     private func setCheckbox(tag: Int, _ on: Bool) {
@@ -234,16 +216,8 @@ final class SettingsWindowController: NSWindowController {
     @objc private func visibleFrameChanged(_ s: NSButton) { settings.useVisibleFrame = s.state == .on }
     @objc private func snapChanged(_ s: NSButton) { settings.snapToEdges = s.state == .on }
     @objc private func mouseTriggerChanged(_ s: NSButton) { settings.mouseTriggerEnabled = s.state == .on }
-    @objc private func mouseButtonChanged() { settings.mouseButton = TriggerButton(rawValue: mouseButtonPopup.indexOfSelectedItem) ?? .right }
+    @objc private func triggerLeftOptionChanged(_ s: NSButton) { settings.triggerLeftOption = s.state == .on }
+    @objc private func triggerLeftRightChanged(_ s: NSButton) { settings.triggerLeftRight = s.state == .on }
     @objc private func hotkeyEnabledChanged(_ s: NSButton) { settings.hotkeyEnabled = s.state == .on }
     @objc private func loginItemChanged(_ s: NSButton) { LoginItem.setEnabled(s.state == .on) }
-
-    @objc private func modifiersChanged() {
-        var flags: NSEvent.ModifierFlags = []
-        if modCommand.state == .on { flags.insert(.command) }
-        if modOption.state == .on { flags.insert(.option) }
-        if modControl.state == .on { flags.insert(.control) }
-        if modShift.state == .on { flags.insert(.shift) }
-        settings.mouseModifiers = flags
-    }
 }

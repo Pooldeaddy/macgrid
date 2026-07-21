@@ -12,30 +12,33 @@ dependencias externas. Usa la **Accessibility API** para mover ventanas de otras
 
 Dos formas de invocar la rejilla — ambas activas a la vez:
 
-### 1. Gesto de ratón (estilo WindowGrid)
-1. Sitúa el cursor sobre la ventana que quieras colocar.
-2. Mantén **⌥ + botón derecho** y arrastra: aparece la rejilla.
-3. Arrastra de una celda a otra para definir el rectángulo (esquina inicial → esquina final).
-4. Suelta: la ventana ocupa exactamente ese rango de celdas.
+### 1. Gestos de ratón (estilo WindowGrid)
+Con el cursor **sobre la ventana** que quieras colocar, usa cualquiera de estos gestos:
 
-> El modificador (⌥ por defecto) evita pisar el menú contextual normal del botón derecho.
-> Puedes cambiar el botón (derecho/central) y los modificadores en Ajustes; si quitas todos
-> los modificadores tendrás el comportamiento puro de WindowGrid (pero el clic derecho
-> normal dejará de mostrar el menú contextual).
+- **Clic izquierdo + ⌥ Opción**, o
+- **Clic izquierdo + clic derecho** (los dos botones a la vez).
+
+Aparece la rejilla; **arrastra** de una celda a otra y verás **la ventana redimensionándose
+en vivo** (con el rectángulo azul siguiendo el ratón). **Suelta cualquier botón** para
+fijar el tamaño. **Esc** cancela y restaura la ventana a su tamaño original.
+
+Ambos gestos se pueden activar/desactivar por separado en Ajustes.
 
 ### 2. Atajo de teclado
 1. Pulsa **⌃⌥⌘G** (configurable): la rejilla aparece para la ventana activa.
-2. Pinta el rectángulo con el **botón izquierdo** del ratón.
+2. Pinta el rectángulo con el **botón izquierdo** del ratón (redimensión en vivo).
 3. Suelta para aplicar. **Esc** cancela.
 
 ## Ajustes
 
 Desde el icono de la barra de menús → **Ajustes…**:
 
-- **Rejilla**: columnas, filas, separación entre ventanas (gutter), margen exterior.
+- **Rejilla**: columnas, filas (personalizables), separación entre ventanas (gutter),
+  margen exterior. También hay presets rápidos y un **Tamaño personalizado…** en el menú
+  de la barra (icono ▦ › Tamaño de rejilla › Personalizado…).
 - **Apariencia**: opacidad de fondo, color de línea, degradado inicio/fin, color de
   selección, números de celda, excluir barra de menús y Dock.
-- **Activación con ratón**: activar/desactivar, botón, modificadores.
+- **Gestos de ratón**: activar/desactivar cada gesto (izq+⌥, izq+der).
 - **Atajo de teclado**: activar/desactivar, grabar combinación.
 - **Sistema**: arrancar al iniciar sesión.
 

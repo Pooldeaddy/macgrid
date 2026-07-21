@@ -37,8 +37,13 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             let mi = NSMenuItem(title: "\(c) × \(r)", action: #selector(setPreset(_:)), keyEquivalent: "")
             mi.target = self
             mi.representedObject = [c, r]
+            mi.tag = 200 // preset items: checkmark managed in menuWillOpen
             gridMenu.addItem(mi)
         }
+        gridMenu.addItem(.separator())
+        let custom = NSMenuItem(title: "Personalizado…", action: #selector(promptCustomGridSize), keyEquivalent: "")
+        custom.target = self
+        gridMenu.addItem(custom)
         let gridItem = NSMenuItem(title: "Tamaño de rejilla", action: nil, keyEquivalent: "")
         gridItem.submenu = gridMenu
         menu.addItem(gridItem)
@@ -62,6 +67,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
         menu.item(withTag: 100)?.state = settings.enabled ? .on : .off
         menu.item(withTag: 102)?.state = LoginItem.isEnabled ? .on : .off
+
+        // Tick the preset matching the current grid size (if any).
+        if let gridSubmenu = menu.items.first(where: { $0.title == "Tamaño de rejilla" })?.submenu {
+            for mi in gridSubmenu.items where mi.tag == 200 {
+                let pair = mi.representedObject as? [Int]
+                mi.state = (pair == [settings.columns, settings.rows]) ? .on : .off
+            }
+        }
 
         if let perm = menu.item(withTag: 101) {
             if AccessibilityManager.isTrusted {
@@ -94,6 +107,41 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         settings.batch {
             settings.columns = pair[0]
             settings.rows = pair[1]
+        }
+    }
+
+    @objc private func promptCustomGridSize() {
+        let alert = NSAlert()
+        alert.messageText = "Tamaño de rejilla personalizado"
+        alert.informativeText = "Introduce el número de columnas y filas (1–64)."
+
+        let accessory = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 56))
+        let colLabel = NSTextField(labelWithString: "Columnas")
+        colLabel.frame = NSRect(x: 0, y: 34, width: 120, height: 16)
+        let colField = NSTextField(frame: NSRect(x: 0, y: 6, width: 120, height: 24))
+        colField.stringValue = "\(settings.columns)"
+        let rowLabel = NSTextField(labelWithString: "Filas")
+        rowLabel.frame = NSRect(x: 140, y: 34, width: 120, height: 16)
+        let rowField = NSTextField(frame: NSRect(x: 140, y: 6, width: 120, height: 24))
+        rowField.stringValue = "\(settings.rows)"
+        accessory.addSubview(colLabel)
+        accessory.addSubview(colField)
+        accessory.addSubview(rowLabel)
+        accessory.addSubview(rowField)
+        alert.accessoryView = accessory
+
+        alert.addButton(withTitle: "Aplicar")
+        alert.addButton(withTitle: "Cancelar")
+        NSApp.activate(ignoringOtherApps: true)
+        alert.window.initialFirstResponder = colField
+
+        if alert.runModal() == .alertFirstButtonReturn {
+            let c = min(64, max(1, Int(colField.stringValue) ?? settings.columns))
+            let r = min(64, max(1, Int(rowField.stringValue) ?? settings.rows))
+            settings.batch {
+                settings.columns = c
+                settings.rows = r
+            }
         }
     }
 

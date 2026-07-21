@@ -2,12 +2,15 @@ import AppKit
 import ApplicationServices
 
 /// The brain of macGrid. Ties together the overlay, the Accessibility layer and
-/// the input layer to implement both interaction modes:
+/// the input layer to implement the interaction modes:
 ///
-/// - **Mouse gesture** (WindowGrid style): hold the trigger button (+modifiers)
-///   and paint a rectangle over the window under the cursor.
+/// - **Mouse gestures**: hold **left + ⌥ Option**, or press **left + right**
+///   together, then drag over the window under the cursor. The window resizes
+///   live as you drag; releasing any button commits.
 /// - **Keyboard**: press the hotkey to summon the grid for the focused window,
-///   then paint with the left mouse button. Escape cancels.
+///   then paint with the left mouse button.
+///
+/// Escape cancels and restores the window to its original frame.
 final class GridSessionController: NSObject, MouseTapDelegate {
 
     private let overlay = OverlayController()
@@ -19,14 +22,21 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         case mousePainting
         case keyboardArmed
         case keyboardPainting
+
+        var isPainting: Bool { self == .mousePainting || self == .keyboardPainting }
     }
 
     private var mode: Mode = .idle
     private var target: AXUIElement?
+    private var originalFrame: CGRect?
     private var paintingScreen: NSScreen?
     private var paintingGeo: GridGeometry?
     private var startCell: Cell?
     private var currentCell: Cell?
+
+    // Live mouse-button state, used to detect the left+right chord.
+    private var leftDown = false
+    private var rightDown = false
 
     // MARK: - Lifecycle
 
@@ -36,7 +46,7 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         reloadConfiguration()
     }
 
-    /// Restarts the tap and re-registers the hotkey after a settings change.
+    /// Restarts the hotkey registration after a settings change.
     func reloadConfiguration() {
         let s = Settings.shared
         hotkey.unregister()
@@ -46,7 +56,6 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         overlay.refresh()
     }
 
-    /// Whether the event tap is currently installed.
     func restartTapIfNeeded() {
         mouseTap.stop()
         _ = mouseTap.start()
@@ -65,111 +74,133 @@ final class GridSessionController: NSObject, MouseTapDelegate {
                 return
             }
             target = window
+            originalFrame = AccessibilityManager.frame(of: window)
             mode = .keyboardArmed
             overlay.show()
         case .mousePainting:
-            break // ignore during an active mouse gesture
+            break
         }
     }
 
-    // MARK: - MouseTapDelegate (trigger button = mouse gesture mode)
+    // MARK: - MouseTapDelegate
 
-    func triggerDown(atQuartz point: CGPoint) -> Bool {
-        guard mode == .idle else { return false }
-        guard let window = AccessibilityManager.window(atQuartzPoint: point), !isOwnWindow(window) else {
-            return false // let the click behave normally when there's no target
+    func mouseDown(_ button: TapMouseButton, atQuartz point: CGPoint, modifiers: NSEvent.ModifierFlags) -> Bool {
+        switch button {
+        case .left: leftDown = true
+        case .right: rightDown = true
+        case .other: break
         }
-        guard let ctx = resolve(point) else { return false }
 
-        target = window
-        paintingScreen = ctx.screen
-        paintingGeo = ctx.geo
-        startCell = ctx.cell
-        currentCell = ctx.cell
-        mode = .mousePainting
-        overlay.show()
-        overlay.setSelection((from: ctx.cell, to: ctx.cell), onScreen: ctx.screen)
-        return true
+        // Keyboard-armed: the left button begins painting the focused window.
+        if mode == .keyboardArmed, button == .left {
+            return beginPaint(at: point, mode: .keyboardPainting)
+        }
+
+        let s = Settings.shared
+        guard mode == .idle, s.enabled, s.mouseTriggerEnabled else {
+            // While painting, swallow any extra button presses.
+            return mode.isPainting
+        }
+
+        // Gesture A: left + ⌥ Option.
+        if button == .left, s.triggerLeftOption, modifiers.contains(.option) {
+            return beginPaint(at: point, mode: .mousePainting)
+        }
+        // Gesture B: left + right chord (whichever completes the pair).
+        if s.triggerLeftRight, leftDown, rightDown {
+            return beginPaint(at: point, mode: .mousePainting)
+        }
+        return false
     }
 
-    func triggerDragged(toQuartz point: CGPoint) -> Bool {
-        guard mode == .mousePainting else { return false }
+    func mouseDragged(atQuartz point: CGPoint) -> Bool {
+        guard mode.isPainting else { return false }
         updatePainting(to: point)
         return true
     }
 
-    func triggerUp(atQuartz point: CGPoint) -> Bool {
-        guard mode == .mousePainting else { return false }
+    func mouseUp(_ button: TapMouseButton, atQuartz point: CGPoint) -> Bool {
+        switch button {
+        case .left: leftDown = false
+        case .right: rightDown = false
+        case .other: break
+        }
+        guard mode.isPainting else { return false }
+        // Releasing *any* held button commits the current selection.
         updatePainting(to: point)
-        commitAndFinish()
-        return true
-    }
-
-    // MARK: - MouseTapDelegate (left button = keyboard mode painting)
-
-    func leftDown(atQuartz point: CGPoint) -> Bool {
-        guard mode == .keyboardArmed else { return false }
-        guard let ctx = resolve(point) else { return false }
-        paintingScreen = ctx.screen
-        paintingGeo = ctx.geo
-        startCell = ctx.cell
-        currentCell = ctx.cell
-        mode = .keyboardPainting
-        overlay.setSelection((from: ctx.cell, to: ctx.cell), onScreen: ctx.screen)
-        return true
-    }
-
-    func leftDragged(toQuartz point: CGPoint) -> Bool {
-        guard mode == .keyboardPainting else { return false }
-        updatePainting(to: point)
-        return true
-    }
-
-    func leftUp(atQuartz point: CGPoint) -> Bool {
-        guard mode == .keyboardPainting else { return false }
-        updatePainting(to: point)
-        commitAndFinish()
+        applyLiveFrame()
+        finish()
         return true
     }
 
     func escapePressed() -> Bool {
         guard mode != .idle else { return false }
-        cancelSession()
+        // Restore the window to where it started.
+        if let target, let originalFrame {
+            AccessibilityManager.setFrame(originalFrame, of: target)
+        }
+        finish()
         return true
     }
 
-    // MARK: - Painting helpers
+    // MARK: - Painting
 
-    /// Update the current cell, always relative to the screen where painting
-    /// began, so a drag that strays off-screen simply clamps to the edge.
+    private func beginPaint(at point: CGPoint, mode newMode: Mode) -> Bool {
+        let window: AXUIElement?
+        if newMode == .keyboardPainting {
+            window = target // captured when the session was armed
+        } else {
+            window = AccessibilityManager.window(atQuartzPoint: point)
+        }
+        guard let window, !isOwnWindow(window), let ctx = resolve(point) else {
+            return false // no target: let the click behave normally
+        }
+
+        target = window
+        if originalFrame == nil { originalFrame = AccessibilityManager.frame(of: window) }
+        paintingScreen = ctx.screen
+        paintingGeo = ctx.geo
+        startCell = ctx.cell
+        currentCell = ctx.cell
+        mode = newMode
+        overlay.show()
+        overlay.setSelection((from: ctx.cell, to: ctx.cell), onScreen: ctx.screen)
+        return true
+    }
+
+    /// Update the current cell (relative to the screen where painting began),
+    /// refresh the highlight and resize the window live.
     private func updatePainting(to point: CGPoint) {
         guard let geo = paintingGeo, let screen = paintingScreen, let start = startCell else { return }
         let cocoaGlobal = CoordinateSpace.cocoa(fromQuartz: point)
         let local = CGPoint(x: cocoaGlobal.x - screen.frame.minX,
                             y: cocoaGlobal.y - screen.frame.minY)
         let cell = geo.cell(atLocalPoint: local)
+        guard cell != currentCell else { return }
         currentCell = cell
         overlay.setSelection((from: start, to: cell), onScreen: screen)
+        applyLiveFrame()
     }
 
-    private func commitAndFinish() {
-        defer { finish() }
+    /// Resize the target window to the current selection (Quartz coordinates).
+    private func applyLiveFrame() {
         guard let target,
               let geo = paintingGeo,
               let screen = paintingScreen,
               let start = startCell,
               let end = currentCell else { return }
-
         let localRect = geo.selectionFrame(from: start, to: end)
         let cocoaRect = CGRect(x: localRect.minX + screen.frame.minX,
                                y: localRect.minY + screen.frame.minY,
                                width: localRect.width,
                                height: localRect.height)
-        let quartzRect = CoordinateSpace.quartz(fromCocoa: cocoaRect)
-        AccessibilityManager.setFrame(quartzRect, of: target)
+        AccessibilityManager.setFrame(CoordinateSpace.quartz(fromCocoa: cocoaRect), of: target)
     }
 
     private func cancelSession() {
+        if let target, let originalFrame {
+            AccessibilityManager.setFrame(originalFrame, of: target)
+        }
         finish()
     }
 
@@ -177,6 +208,7 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         overlay.hide()
         mode = .idle
         target = nil
+        originalFrame = nil
         paintingScreen = nil
         paintingGeo = nil
         startCell = nil
@@ -185,11 +217,8 @@ final class GridSessionController: NSObject, MouseTapDelegate {
 
     // MARK: - Utilities
 
-    /// Resolves a Quartz point into the screen, its grid geometry and the cell
-    /// it lands in.
     private func resolve(_ quartzPoint: CGPoint) -> (screen: NSScreen, geo: GridGeometry, cell: Cell)? {
         guard let screen = CoordinateSpace.screen(forQuartzPoint: quartzPoint) else { return nil }
-        // Ensure the overlay for this screen has fresh geometry.
         overlay.refresh()
         let geo = overlay.window(for: screen)?.overlayView.geometry
             ?? GridGeometry.make(for: screen)

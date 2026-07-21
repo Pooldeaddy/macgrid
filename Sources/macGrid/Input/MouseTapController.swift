@@ -1,21 +1,22 @@
 import AppKit
 
+/// Physical mouse button reported by the tap.
+enum TapMouseButton {
+    case left, right, other
+}
+
 /// Semantic mouse/keyboard events surfaced by the tap. Each handler returns
 /// `true` to **consume** the event (stop it reaching other apps).
 protocol MouseTapDelegate: AnyObject {
-    func triggerDown(atQuartz point: CGPoint) -> Bool
-    func triggerDragged(toQuartz point: CGPoint) -> Bool
-    func triggerUp(atQuartz point: CGPoint) -> Bool
-    func leftDown(atQuartz point: CGPoint) -> Bool
-    func leftDragged(toQuartz point: CGPoint) -> Bool
-    func leftUp(atQuartz point: CGPoint) -> Bool
+    func mouseDown(_ button: TapMouseButton, atQuartz point: CGPoint, modifiers: NSEvent.ModifierFlags) -> Bool
+    func mouseDragged(atQuartz point: CGPoint) -> Bool
+    func mouseUp(_ button: TapMouseButton, atQuartz point: CGPoint) -> Bool
     func escapePressed() -> Bool
 }
 
-/// A `CGEventTap` that watches the mouse (for the WindowGrid-style gesture) and
-/// the Escape key (to cancel). It never interprets *which* window is targeted —
-/// that is the session controller's job; the tap only reports semantic events
-/// and consumes them when the delegate says so.
+/// A `CGEventTap` that reports raw mouse button and Escape-key events. It does
+/// not decide *what* a gesture means — that is the session controller's job;
+/// the tap only forwards events and consumes them when the delegate says so.
 final class MouseTapController {
 
     weak var delegate: MouseTapDelegate?
@@ -97,69 +98,48 @@ final class MouseTapController {
         guard let delegate else { return Unmanaged.passUnretained(event) }
         let point = event.location
 
-        let settings = Settings.shared
-        let triggerButton = settings.mouseButton
-        let mouseTriggerActive = settings.enabled && settings.mouseTriggerEnabled
-
-        func consumeOrPass(_ consumed: Bool) -> Unmanaged<CGEvent>? {
-            consumed ? nil : Unmanaged.passUnretained(event)
-        }
+        func pass() -> Unmanaged<CGEvent>? { Unmanaged.passUnretained(event) }
+        func consumeOrPass(_ consumed: Bool) -> Unmanaged<CGEvent>? { consumed ? nil : pass() }
 
         switch type {
         case .keyDown:
-            let code = event.getIntegerValueField(.keyboardEventKeycode)
-            if code == escapeKeyCode {
+            if event.getIntegerValueField(.keyboardEventKeycode) == escapeKeyCode {
                 return consumeOrPass(delegate.escapePressed())
             }
-            return Unmanaged.passUnretained(event)
+            return pass()
 
-        // Right button as trigger
-        case .rightMouseDown where triggerButton == .right && mouseTriggerActive:
-            guard modifiersMatch(event.flags, settings.mouseModifiers) else {
-                return Unmanaged.passUnretained(event)
-            }
-            return consumeOrPass(delegate.triggerDown(atQuartz: point))
-        case .rightMouseDragged where triggerButton == .right:
-            return consumeOrPass(delegate.triggerDragged(toQuartz: point))
-        case .rightMouseUp where triggerButton == .right:
-            return consumeOrPass(delegate.triggerUp(atQuartz: point))
-
-        // Middle button as trigger
-        case .otherMouseDown where triggerButton == .middle && mouseTriggerActive:
-            guard event.getIntegerValueField(.mouseEventButtonNumber) == 2,
-                  modifiersMatch(event.flags, settings.mouseModifiers) else {
-                return Unmanaged.passUnretained(event)
-            }
-            return consumeOrPass(delegate.triggerDown(atQuartz: point))
-        case .otherMouseDragged where triggerButton == .middle:
-            return consumeOrPass(delegate.triggerDragged(toQuartz: point))
-        case .otherMouseUp where triggerButton == .middle:
-            return consumeOrPass(delegate.triggerUp(atQuartz: point))
-
-        // Left button — only meaningful while a keyboard session is armed.
         case .leftMouseDown:
-            return consumeOrPass(delegate.leftDown(atQuartz: point))
-        case .leftMouseDragged:
-            return consumeOrPass(delegate.leftDragged(toQuartz: point))
+            return consumeOrPass(delegate.mouseDown(.left, atQuartz: point,
+                                                    modifiers: Self.modifiers(from: event.flags)))
+        case .rightMouseDown:
+            return consumeOrPass(delegate.mouseDown(.right, atQuartz: point,
+                                                    modifiers: Self.modifiers(from: event.flags)))
+        case .otherMouseDown:
+            return consumeOrPass(delegate.mouseDown(.other, atQuartz: point,
+                                                    modifiers: Self.modifiers(from: event.flags)))
+
+        case .leftMouseDragged, .rightMouseDragged, .otherMouseDragged:
+            return consumeOrPass(delegate.mouseDragged(atQuartz: point))
+
         case .leftMouseUp:
-            return consumeOrPass(delegate.leftUp(atQuartz: point))
+            return consumeOrPass(delegate.mouseUp(.left, atQuartz: point))
+        case .rightMouseUp:
+            return consumeOrPass(delegate.mouseUp(.right, atQuartz: point))
+        case .otherMouseUp:
+            return consumeOrPass(delegate.mouseUp(.other, atQuartz: point))
 
         default:
-            return Unmanaged.passUnretained(event)
+            return pass()
         }
     }
 
-    /// True when exactly the required modifiers (among ⌘⌥⌃⇧) are held.
-    private func modifiersMatch(_ flags: CGEventFlags, _ required: NSEvent.ModifierFlags) -> Bool {
-        func has(_ cg: CGEventFlags, _ ns: NSEvent.ModifierFlags) -> (Bool, Bool) {
-            (flags.contains(cg), required.contains(ns))
-        }
-        let checks = [
-            has(.maskCommand, .command),
-            has(.maskAlternate, .option),
-            has(.maskControl, .control),
-            has(.maskShift, .shift)
-        ]
-        return checks.allSatisfy { $0.0 == $0.1 }
+    /// Maps `CGEventFlags` to the device-independent `NSEvent.ModifierFlags`.
+    private static func modifiers(from flags: CGEventFlags) -> NSEvent.ModifierFlags {
+        var m: NSEvent.ModifierFlags = []
+        if flags.contains(.maskCommand) { m.insert(.command) }
+        if flags.contains(.maskAlternate) { m.insert(.option) }
+        if flags.contains(.maskControl) { m.insert(.control) }
+        if flags.contains(.maskShift) { m.insert(.shift) }
+        return m
     }
 }
