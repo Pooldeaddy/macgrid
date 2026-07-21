@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!--
+      macGrid controls other apps' windows through the Accessibility API, which
+      is gated by the TCC permission the user grants — NOT by entitlements — so
+      no special entitlements are required. The Hardened Runtime (applied at
+      sign time with `--options runtime`) is what notarization needs.
+
+      This app must NOT be sandboxed: the App Sandbox forbids controlling other
+      applications, which is the whole point of macGrid.
+    -->
+</dict>
+</plist>

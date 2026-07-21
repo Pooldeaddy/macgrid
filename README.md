@@ -93,6 +93,38 @@ swift build && .build/debug/macGrid
 > aceptado la licencia de Xcode. Si tienes Xcode con licencia aceptada puedes exportar tu
 > propio `DEVELOPER_DIR` o borrar esa línea.
 
+## Distribución (para que funcione en cualquier Mac)
+
+El `build.sh` genera una app firmada **ad-hoc**: perfecta para desarrollo en tu propio
+Mac, pero **otros Macs la bloquearán** (Gatekeeper) y solo incluye tu arquitectura.
+
+Para repartirla a cualquier Mac (Apple Silicon **e** Intel) sin avisos hace falta:
+
+1. **Apple Developer Program** (99 $/año) y un certificado **Developer ID Application**.
+2. **Binario universal** (arm64 + x86_64) — requiere **Xcode completo** con su licencia
+   aceptada (`sudo xcodebuild -license accept`); con solo las Command Line Tools no se
+   puede compilar multi-arquitectura.
+3. **Firmar** con Hardened Runtime, **notarizar** (Apple analiza la app) y **staplear** el
+   ticket.
+
+Todo eso está automatizado en [`release.sh`](release.sh). Preparación única:
+
+```bash
+# credenciales de notarización (una sola vez)
+xcrun notarytool store-credentials macGrid-notary \
+    --apple-id "tu@correo.com" --team-id "TEAMID" \
+    --password "clave-específica-de-app"
+
+# generar el DMG firmado + notarizado + stapleado
+DEV_ID_APP="Developer ID Application: Tu Nombre (TEAMID)" \
+NOTARY_PROFILE="macGrid-notary" \
+./release.sh
+```
+
+> La **Mac App Store no es una opción** para esta app: el sandbox prohíbe controlar
+> ventanas de otras aplicaciones, que es justo lo que hace macGrid. La vía correcta es
+> **Developer ID + notarización** (distribución directa, p. ej. un DMG en tu web/GitHub).
+
 ### Nota sobre la firma y el permiso
 
 El script firma la app en modo *ad-hoc* (`codesign --sign -`). Cada recompilación cambia la
