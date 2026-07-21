@@ -29,6 +29,17 @@ Ambos gestos se pueden activar/desactivar por separado en Ajustes.
 2. Pinta el rectángulo con el **botón izquierdo** del ratón (redimensión en vivo).
 3. Suelta para aplicar. **Esc** cancela.
 
+### 3. Acercar a los bordes (Aero Snap)
+Arrastra una ventana **por su barra de título** hacia un borde o esquina de la pantalla:
+aparece una previsualización y, al soltar, la ventana ocupa esa zona.
+
+- **Borde superior** → pantalla completa.
+- **Borde izquierdo / derecho** → mitad izquierda / derecha.
+- **Esquinas** → cuartos de pantalla (configurable).
+
+Funciona en cualquier pantalla (multi-monitor). En Ajustes se puede desactivar, ajustar la
+**sensibilidad de borde** (a qué distancia se activa) y activar/desactivar los cuartos.
+
 ## Ajustes
 
 Desde el icono de la barra de menús → **Ajustes…**:
@@ -39,6 +50,7 @@ Desde el icono de la barra de menús → **Ajustes…**:
 - **Apariencia**: opacidad de fondo, color de línea, degradado inicio/fin, color de
   selección, números de celda, excluir barra de menús y Dock.
 - **Gestos de ratón**: activar/desactivar cada gesto (izq+⌥, izq+der).
+- **Acercar a bordes**: activar/desactivar, sensibilidad de borde (px), esquinas → cuartos.
 - **Atajo de teclado**: activar/desactivar, grabar combinación.
 - **Sistema**: arrancar al iniciar sesión.
 

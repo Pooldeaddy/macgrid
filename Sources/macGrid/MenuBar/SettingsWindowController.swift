@@ -13,6 +13,7 @@ final class SettingsWindowController: NSWindowController {
     private let gutterSlider = NSSlider()
     private let marginSlider = NSSlider()
     private let opacitySlider = NSSlider()
+    private let thresholdSlider = NSSlider()
     private let lineColorWell = NSColorWell()
     private let startColorWell = NSColorWell()
     private let endColorWell = NSColorWell()
@@ -81,7 +82,12 @@ final class SettingsWindowController: NSWindowController {
 
         stack.addArrangedSubview(checkbox("Mostrar números de celda", action: #selector(cellNumbersChanged), tag: 1))
         stack.addArrangedSubview(checkbox("Excluir barra de menús y Dock", action: #selector(visibleFrameChanged), tag: 2))
-        stack.addArrangedSubview(checkbox("Ajustar bordes a la rejilla (snap)", action: #selector(snapChanged), tag: 3))
+
+        stack.addArrangedSubview(section("Acercar a bordes"))
+        stack.addArrangedSubview(checkbox("Redimensionar al arrastrar a un borde", action: #selector(edgeSnapChanged), tag: 3))
+        configureSlider(thresholdSlider, min: 5, max: 60, action: #selector(thresholdChanged))
+        stack.addArrangedSubview(labeledRow("Sensibilidad de borde (px)", control: thresholdSlider))
+        stack.addArrangedSubview(checkbox("Esquinas → cuartos de pantalla", action: #selector(cornersChanged), tag: 9))
 
         stack.addArrangedSubview(section("Gestos de ratón"))
         stack.addArrangedSubview(checkbox("Habilitar gestos de ratón", action: #selector(mouseTriggerChanged), tag: 4))
@@ -180,6 +186,7 @@ final class SettingsWindowController: NSWindowController {
         gutterSlider.doubleValue = Double(settings.gutter)
         marginSlider.doubleValue = Double(settings.margin)
         opacitySlider.doubleValue = Double(settings.backgroundOpacity)
+        thresholdSlider.doubleValue = Double(settings.edgeSnapThreshold)
         lineColorWell.color = settings.lineColor
         startColorWell.color = settings.gradientStart
         endColorWell.color = settings.gradientEnd
@@ -187,12 +194,13 @@ final class SettingsWindowController: NSWindowController {
         hotkeyRecorder.refreshTitle()
         setCheckbox(tag: 1, settings.showCellNumbers)
         setCheckbox(tag: 2, settings.useVisibleFrame)
-        setCheckbox(tag: 3, settings.snapToEdges)
+        setCheckbox(tag: 3, settings.edgeSnapEnabled)
         setCheckbox(tag: 4, settings.mouseTriggerEnabled)
         setCheckbox(tag: 5, settings.hotkeyEnabled)
         setCheckbox(tag: 6, LoginItem.isEnabled)
         setCheckbox(tag: 7, settings.triggerLeftOption)
         setCheckbox(tag: 8, settings.triggerLeftRight)
+        setCheckbox(tag: 9, settings.edgeSnapCorners)
     }
 
     private func setCheckbox(tag: Int, _ on: Bool) {
@@ -214,7 +222,9 @@ final class SettingsWindowController: NSWindowController {
     @objc private func highlightColorChanged() { settings.highlightColor = highlightColorWell.color }
     @objc private func cellNumbersChanged(_ s: NSButton) { settings.showCellNumbers = s.state == .on }
     @objc private func visibleFrameChanged(_ s: NSButton) { settings.useVisibleFrame = s.state == .on }
-    @objc private func snapChanged(_ s: NSButton) { settings.snapToEdges = s.state == .on }
+    @objc private func edgeSnapChanged(_ s: NSButton) { settings.edgeSnapEnabled = s.state == .on }
+    @objc private func thresholdChanged() { settings.edgeSnapThreshold = CGFloat(thresholdSlider.doubleValue) }
+    @objc private func cornersChanged(_ s: NSButton) { settings.edgeSnapCorners = s.state == .on }
     @objc private func mouseTriggerChanged(_ s: NSButton) { settings.mouseTriggerEnabled = s.state == .on }
     @objc private func triggerLeftOptionChanged(_ s: NSButton) { settings.triggerLeftOption = s.state == .on }
     @objc private func triggerLeftRightChanged(_ s: NSButton) { settings.triggerLeftRight = s.state == .on }

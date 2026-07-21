@@ -26,6 +26,8 @@ final class Settings {
             Keys.gradientEnd: "#8B5CF6FF",
             Keys.highlightColor: "#22D3EEFF",
             Keys.snapToEdges: true,
+            Keys.edgeSnapThreshold: 22.0,
+            Keys.edgeSnapCorners: true,
             Keys.showCellNumbers: false,
             Keys.useVisibleFrame: true,
             Keys.mouseTriggerEnabled: true,
@@ -53,6 +55,8 @@ final class Settings {
         static let gradientEnd = "gradientEnd"
         static let highlightColor = "highlightColor"
         static let snapToEdges = "snapToEdges"
+        static let edgeSnapThreshold = "edgeSnapThreshold"
+        static let edgeSnapCorners = "edgeSnapCorners"
         static let showCellNumbers = "showCellNumbers"
         static let useVisibleFrame = "useVisibleFrame"
         static let mouseTriggerEnabled = "mouseTriggerEnabled"
@@ -139,9 +143,22 @@ final class Settings {
 
     // MARK: - Behaviour
 
-    var snapToEdges: Bool {
+    /// Master switch for dragging a window to a screen edge/corner to resize it.
+    var edgeSnapEnabled: Bool {
         get { defaults.bool(forKey: Keys.snapToEdges) }
         set { defaults.set(newValue, forKey: Keys.snapToEdges); notifyChanged() }
+    }
+
+    /// Edge proximity, in points, that activates a snap zone.
+    var edgeSnapThreshold: CGFloat {
+        get { CGFloat(defaults.double(forKey: Keys.edgeSnapThreshold)) }
+        set { defaults.set(Double(min(max(4, newValue), 120)), forKey: Keys.edgeSnapThreshold); notifyChanged() }
+    }
+
+    /// Whether the corners snap to quarter-screen (vs. only halves/maximize).
+    var edgeSnapCorners: Bool {
+        get { defaults.bool(forKey: Keys.edgeSnapCorners) }
+        set { defaults.set(newValue, forKey: Keys.edgeSnapCorners); notifyChanged() }
     }
 
     /// When true, the grid area excludes the menu bar and the Dock.

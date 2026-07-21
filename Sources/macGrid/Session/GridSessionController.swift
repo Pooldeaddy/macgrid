@@ -14,6 +14,7 @@ import ApplicationServices
 final class GridSessionController: NSObject, MouseTapDelegate {
 
     private let overlay = OverlayController()
+    private let snapPreview = SnapPreviewController()
     private lazy var mouseTap = MouseTapController(delegate: self)
     private let hotkey = HotkeyManager()
 
@@ -40,6 +41,15 @@ final class GridSessionController: NSObject, MouseTapDelegate {
     /// After committing a chord, swallow events from any button still held down
     /// until every button is released, so the underlying app never acts on them.
     private var draining = false
+
+    // Edge-snap drag tracking (title-bar drag towards a screen edge/corner).
+    private var dragWindow: AXUIElement?
+    private var dragStartPoint: CGPoint?
+    private var dragArmed = false
+    private var isDraggingWindow = false
+    private var snapZone: SnapZone = .none
+    private var snapScreen: NSScreen?
+    private let titleBarBand: CGFloat = 40
 
     // MARK: - Lifecycle
 
@@ -102,31 +112,42 @@ final class GridSessionController: NSObject, MouseTapDelegate {
             return beginPaint(at: point, mode: .keyboardPainting)
         }
 
+        // While painting, swallow any extra button presses.
+        if mode.isPainting { return true }
+
         let s = Settings.shared
-        guard mode == .idle, s.enabled, s.mouseTriggerEnabled else {
-            // While painting, swallow any extra button presses.
-            return mode.isPainting
+        guard mode == .idle, s.enabled else { return false }
+
+        // Grid gestures (only when mouse gestures are enabled).
+        if s.mouseTriggerEnabled {
+            // Gesture A: left + ⌥ Option.
+            if button == .left, s.triggerLeftOption, modifiers.contains(.option) {
+                return beginPaint(at: point, mode: .mousePainting)
+            }
+            // Gesture B: left + right chord (whichever completes the pair).
+            if s.triggerLeftRight, leftDown, rightDown {
+                // If the left button was pressed first, it already reached the app;
+                // close that press cleanly so the app doesn't drag its own window.
+                if button == .right {
+                    mouseTap.cancelPendingLeftPress(at: point)
+                }
+                return beginPaint(at: point, mode: .mousePainting)
+            }
         }
 
-        // Gesture A: left + ⌥ Option.
-        if button == .left, s.triggerLeftOption, modifiers.contains(.option) {
-            return beginPaint(at: point, mode: .mousePainting)
-        }
-        // Gesture B: left + right chord (whichever completes the pair).
-        if s.triggerLeftRight, leftDown, rightDown {
-            // If the left button was pressed first, it already reached the app;
-            // close that press cleanly so the app doesn't drag its own window.
-            if button == .right {
-                mouseTap.cancelPendingLeftPress(at: point)
-            }
-            return beginPaint(at: point, mode: .mousePainting)
+        // Edge snap works independently of the grid gestures.
+        if button == .left, s.edgeSnapEnabled {
+            beginDragTracking(at: point)
         }
         return false
     }
 
     func mouseDragged(atQuartz point: CGPoint) -> Bool {
         if draining { return true }
-        guard mode.isPainting else { return false }
+        guard mode.isPainting else {
+            updateDragTracking(at: point)
+            return false
+        }
         updatePainting(to: point)
         return true
     }
@@ -144,7 +165,10 @@ final class GridSessionController: NSObject, MouseTapDelegate {
             if !leftDown && !rightDown { draining = false }
             return true
         }
-        guard wasPainting else { return false }
+        if !wasPainting {
+            if button == .left { finishDragTracking(at: point) }
+            return false
+        }
 
         // Releasing *any* held button commits the current selection.
         updatePainting(to: point)
@@ -170,6 +194,7 @@ final class GridSessionController: NSObject, MouseTapDelegate {
     // MARK: - Painting
 
     private func beginPaint(at point: CGPoint, mode newMode: Mode) -> Bool {
+        resetDrag() // a grid gesture cancels any pending edge-snap drag
         let window: AXUIElement?
         if newMode == .keyboardPainting {
             window = target // captured when the session was armed
@@ -237,6 +262,72 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         paintingGeo = nil
         startCell = nil
         currentCell = nil
+    }
+
+    // MARK: - Edge snap (drag a title bar towards an edge/corner)
+
+    /// Arm snapping only when a left press lands on the window's title-bar band,
+    /// so ordinary content drags (e.g. selecting text) never trigger it.
+    private func beginDragTracking(at point: CGPoint) {
+        resetDrag()
+        guard Settings.shared.enabled,
+              let window = AccessibilityManager.window(atQuartzPoint: point),
+              !isOwnWindow(window),
+              let frame = AccessibilityManager.frame(of: window) else { return }
+        let inTitleBar = point.y >= frame.minY && point.y <= frame.minY + titleBarBand
+            && point.x >= frame.minX && point.x <= frame.maxX
+        guard inTitleBar else { return }
+        dragWindow = window
+        dragStartPoint = point
+        dragArmed = true
+        isDraggingWindow = false
+        snapZone = .none
+        snapScreen = nil
+    }
+
+    /// Track the drag and preview the target zone. No Accessibility calls here —
+    /// this runs on every mouse-moved event.
+    private func updateDragTracking(at point: CGPoint) {
+        guard dragArmed, let start = dragStartPoint else { return }
+        if !isDraggingWindow {
+            guard hypot(point.x - start.x, point.y - start.y) > 8 else { return }
+            isDraggingWindow = true
+        }
+        let s = Settings.shared
+        guard let screen = CoordinateSpace.screen(forQuartzPoint: point) else {
+            snapZone = .none; snapScreen = nil; snapPreview.hide(); return
+        }
+        let zone = SnapZone.detect(atQuartz: point, screen: screen,
+                                   threshold: s.edgeSnapThreshold, corners: s.edgeSnapCorners)
+        guard zone != snapZone || snapScreen?.frame != screen.frame else { return }
+        snapZone = zone
+        snapScreen = screen
+        if zone == .none {
+            snapPreview.hide()
+        } else {
+            snapPreview.show(cocoaRect: zone.cocoaFrame(for: screen))
+        }
+    }
+
+    private func finishDragTracking(at point: CGPoint) {
+        defer { resetDrag() }
+        guard dragArmed, isDraggingWindow, snapZone != .none,
+              let window = dragWindow, let screen = snapScreen else { return }
+        let quartzRect = CoordinateSpace.quartz(fromCocoa: snapZone.cocoaFrame(for: screen))
+        // Apply just after the app finishes dropping the window, so we win.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) {
+            AccessibilityManager.setFrame(quartzRect, of: window)
+        }
+    }
+
+    private func resetDrag() {
+        snapPreview.hide()
+        dragWindow = nil
+        dragStartPoint = nil
+        dragArmed = false
+        isDraggingWindow = false
+        snapZone = .none
+        snapScreen = nil
     }
 
     // MARK: - Utilities
