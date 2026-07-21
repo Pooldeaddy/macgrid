@@ -86,27 +86,41 @@ func makeIcon(size S: CGFloat) -> NSBitmapImageRep {
                    options: [])
     cg.restoreGState()
 
-    // Grid lines with a subtle raised shadow.
+    // Grid: rounded outer frame + straight inner lines (clipped to the frame),
+    // with a subtle raised shadow.
     let lw = max(1, S * 0.013)
+    let gridRadius = min(cw, ch) * 0.32
+    let outer = NSBezierPath(roundedRect: g, xRadius: gridRadius, yRadius: gridRadius)
+
     cg.saveGState()
     cg.setShadow(offset: CGSize(width: 0, height: -max(1, S * 0.004)),
                  blur: max(1, S * 0.006),
                  color: color(0, 0, 0, 0.28).cgColor)
-    let grid = NSBezierPath()
-    grid.lineWidth = lw
-    grid.lineCapStyle = .round
-    for c in 0...cols {
-        let x = g.minX + CGFloat(c) * cw
-        grid.move(to: CGPoint(x: x, y: g.minY))
-        grid.line(to: CGPoint(x: x, y: g.maxY))
-    }
-    for r in 0...rows {
-        let y = g.minY + CGFloat(r) * ch
-        grid.move(to: CGPoint(x: g.minX, y: y))
-        grid.line(to: CGPoint(x: g.maxX, y: y))
-    }
     color(1, 1, 1, 0.92).setStroke()
-    grid.stroke()
+
+    // Inner lines, clipped so nothing pokes out past the rounded corners.
+    cg.saveGState()
+    outer.addClip()
+    let inner = NSBezierPath()
+    inner.lineWidth = lw
+    inner.lineCapStyle = .round
+    for c in 1..<cols {
+        let x = g.minX + CGFloat(c) * cw
+        inner.move(to: CGPoint(x: x, y: g.minY))
+        inner.line(to: CGPoint(x: x, y: g.maxY))
+    }
+    for r in 1..<rows {
+        let y = g.minY + CGFloat(r) * ch
+        inner.move(to: CGPoint(x: g.minX, y: y))
+        inner.line(to: CGPoint(x: g.maxX, y: y))
+    }
+    inner.stroke()
+    cg.restoreGState()
+
+    // Rounded outer frame.
+    outer.lineWidth = lw
+    outer.lineJoinStyle = .round
+    outer.stroke()
     cg.restoreGState()
 
     // Hairline inner border for definition.
