@@ -1,0 +1,38 @@
+#!/bin/bash
+# Builds macGrid and assembles a macOS .app bundle, ad-hoc signed.
+set -euo pipefail
+
+CONFIG="${1:-release}"          # release | debug
+APP_NAME="macGrid"
+BUNDLE_ID="com.mosaico.macGrid"
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+BUILD_DIR="$ROOT/.build/$CONFIG"
+APP="$ROOT/dist/$APP_NAME.app"
+
+# Prefer the Command Line Tools toolchain when available and no DEVELOPER_DIR is
+# set, so the build doesn't hit the "agree to the Xcode license" gate. Override
+# by exporting DEVELOPER_DIR yourself before running this script.
+if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Library/Developer/CommandLineTools ]; then
+    export DEVELOPER_DIR=/Library/Developer/CommandLineTools
+fi
+
+echo "▶ swift build -c $CONFIG"
+swift build -c "$CONFIG"
+
+echo "▶ assembling $APP"
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/Resources"
+
+cp "$BUILD_DIR/$APP_NAME" "$APP/Contents/MacOS/$APP_NAME"
+cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
+
+# Ad-hoc code signature so the Accessibility (TCC) permission can be granted.
+# NOTE: ad-hoc signatures change on each rebuild, so macOS may ask to re-grant
+# Accessibility after rebuilding. For a stable identity, sign with a self-signed
+# certificate instead of "-".
+echo "▶ codesign (ad-hoc)"
+codesign --force --deep --sign - --identifier "$BUNDLE_ID" "$APP"
+
+echo "✅ Built: $APP"
+echo "   Run:  open \"$APP\"    (or: \"$APP/Contents/MacOS/$APP_NAME\" for logs)"

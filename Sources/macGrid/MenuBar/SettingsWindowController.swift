@@ -1,0 +1,249 @@
+import AppKit
+
+/// A programmatically built preferences window.
+final class SettingsWindowController: NSWindowController {
+
+    private let settings = Settings.shared
+
+    // Controls we need to read back from.
+    private let columnsStepper = NSStepper()
+    private let columnsLabel = NSTextField(labelWithString: "")
+    private let rowsStepper = NSStepper()
+    private let rowsLabel = NSTextField(labelWithString: "")
+    private let gutterSlider = NSSlider()
+    private let marginSlider = NSSlider()
+    private let opacitySlider = NSSlider()
+    private let lineColorWell = NSColorWell()
+    private let startColorWell = NSColorWell()
+    private let endColorWell = NSColorWell()
+    private let highlightColorWell = NSColorWell()
+    private let mouseButtonPopup = NSPopUpButton()
+    private let modCommand = NSButton(checkboxWithTitle: "⌘", target: nil, action: nil)
+    private let modOption = NSButton(checkboxWithTitle: "⌥", target: nil, action: nil)
+    private let modControl = NSButton(checkboxWithTitle: "⌃", target: nil, action: nil)
+    private let modShift = NSButton(checkboxWithTitle: "⇧", target: nil, action: nil)
+    private let hotkeyRecorder = KeyRecorderButton()
+
+    convenience init() {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 640),
+                              styleMask: [.titled, .closable, .miniaturizable],
+                              backing: .buffered,
+                              defer: false)
+        window.title = "Ajustes de macGrid"
+        window.isReleasedWhenClosed = false
+        self.init(window: window)
+        buildUI()
+        loadValues()
+    }
+
+    func showWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        window?.center()
+        showWindow(nil)
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    // MARK: - UI construction
+
+    private func buildUI() {
+        guard let window else { return }
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 12
+        stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+
+        stack.addArrangedSubview(section("Rejilla"))
+
+        columnsStepper.minValue = 1; columnsStepper.maxValue = 64
+        columnsStepper.target = self; columnsStepper.action = #selector(columnsChanged)
+        stack.addArrangedSubview(labeledRow("Columnas", control: stepperGroup(columnsStepper, columnsLabel)))
+
+        rowsStepper.minValue = 1; rowsStepper.maxValue = 64
+        rowsStepper.target = self; rowsStepper.action = #selector(rowsChanged)
+        stack.addArrangedSubview(labeledRow("Filas", control: stepperGroup(rowsStepper, rowsLabel)))
+
+        configureSlider(gutterSlider, min: 0, max: 40, action: #selector(gutterChanged))
+        stack.addArrangedSubview(labeledRow("Separación (px)", control: gutterSlider))
+
+        configureSlider(marginSlider, min: 0, max: 120, action: #selector(marginChanged))
+        stack.addArrangedSubview(labeledRow("Margen exterior (px)", control: marginSlider))
+
+        stack.addArrangedSubview(section("Apariencia"))
+
+        configureSlider(opacitySlider, min: 0, max: 1, action: #selector(opacityChanged))
+        stack.addArrangedSubview(labeledRow("Opacidad de fondo", control: opacitySlider))
+
+        setupColorWell(lineColorWell, action: #selector(lineColorChanged))
+        stack.addArrangedSubview(labeledRow("Color de línea", control: lineColorWell))
+        setupColorWell(startColorWell, action: #selector(startColorChanged))
+        stack.addArrangedSubview(labeledRow("Degradado inicio", control: startColorWell))
+        setupColorWell(endColorWell, action: #selector(endColorChanged))
+        stack.addArrangedSubview(labeledRow("Degradado fin", control: endColorWell))
+        setupColorWell(highlightColorWell, action: #selector(highlightColorChanged))
+        stack.addArrangedSubview(labeledRow("Color de selección", control: highlightColorWell))
+
+        stack.addArrangedSubview(checkbox("Mostrar números de celda", action: #selector(cellNumbersChanged), tag: 1))
+        stack.addArrangedSubview(checkbox("Excluir barra de menús y Dock", action: #selector(visibleFrameChanged), tag: 2))
+        stack.addArrangedSubview(checkbox("Ajustar bordes a la rejilla (snap)", action: #selector(snapChanged), tag: 3))
+
+        stack.addArrangedSubview(section("Activación con ratón"))
+        stack.addArrangedSubview(checkbox("Habilitar gesto de ratón", action: #selector(mouseTriggerChanged), tag: 4))
+
+        mouseButtonPopup.addItems(withTitles: TriggerButton.allCases.map { $0.displayName })
+        mouseButtonPopup.target = self; mouseButtonPopup.action = #selector(mouseButtonChanged)
+        stack.addArrangedSubview(labeledRow("Botón", control: mouseButtonPopup))
+
+        for b in [modCommand, modOption, modControl, modShift] {
+            b.target = self; b.action = #selector(modifiersChanged)
+        }
+        let modStack = NSStackView(views: [modControl, modOption, modShift, modCommand])
+        modStack.orientation = .horizontal
+        modStack.spacing = 10
+        stack.addArrangedSubview(labeledRow("Modificadores", control: modStack))
+
+        stack.addArrangedSubview(section("Atajo de teclado"))
+        stack.addArrangedSubview(checkbox("Habilitar atajo global", action: #selector(hotkeyEnabledChanged), tag: 5))
+        hotkeyRecorder.onRecord = { [weak self] code, mods in
+            self?.settings.hotkeyKeyCode = code
+            self?.settings.hotkeyModifiers = mods
+        }
+        stack.addArrangedSubview(labeledRow("Combinación", control: hotkeyRecorder))
+
+        stack.addArrangedSubview(section("Sistema"))
+        stack.addArrangedSubview(checkbox("Arrancar al iniciar sesión", action: #selector(loginItemChanged), tag: 6))
+
+        let scroll = NSScrollView()
+        scroll.hasVerticalScroller = true
+        scroll.drawsBackground = false
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        let doc = NSView()
+        doc.translatesAutoresizingMaskIntoConstraints = false
+        doc.addSubview(stack)
+        scroll.documentView = doc
+
+        window.contentView = scroll
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: doc.topAnchor),
+            stack.leadingAnchor.constraint(equalTo: doc.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: doc.trailingAnchor),
+            stack.bottomAnchor.constraint(equalTo: doc.bottomAnchor),
+            doc.widthAnchor.constraint(equalTo: scroll.widthAnchor)
+        ])
+    }
+
+    // MARK: - Row helpers
+
+    private func section(_ title: String) -> NSView {
+        let label = NSTextField(labelWithString: title)
+        label.font = .systemFont(ofSize: 13, weight: .bold)
+        label.textColor = .secondaryLabelColor
+        return label
+    }
+
+    private func labeledRow(_ title: String, control: NSView) -> NSView {
+        let label = NSTextField(labelWithString: title)
+        label.alignment = .right
+        label.widthAnchor.constraint(equalToConstant: 170).isActive = true
+        control.translatesAutoresizingMaskIntoConstraints = false
+        control.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let row = NSStackView(views: [label, control])
+        row.orientation = .horizontal
+        row.spacing = 12
+        row.widthAnchor.constraint(equalToConstant: 400).isActive = true
+        return row
+    }
+
+    private func stepperGroup(_ stepper: NSStepper, _ label: NSTextField) -> NSView {
+        label.widthAnchor.constraint(equalToConstant: 40).isActive = true
+        let g = NSStackView(views: [label, stepper])
+        g.orientation = .horizontal
+        g.spacing = 6
+        return g
+    }
+
+    private func configureSlider(_ slider: NSSlider, min: Double, max: Double, action: Selector) {
+        slider.minValue = min
+        slider.maxValue = max
+        slider.target = self
+        slider.action = action
+        slider.isContinuous = true
+        slider.widthAnchor.constraint(equalToConstant: 200).isActive = true
+    }
+
+    private func setupColorWell(_ well: NSColorWell, action: Selector) {
+        well.target = self
+        well.action = action
+        well.widthAnchor.constraint(equalToConstant: 60).isActive = true
+        well.heightAnchor.constraint(equalToConstant: 24).isActive = true
+    }
+
+    private func checkbox(_ title: String, action: Selector, tag: Int) -> NSButton {
+        let b = NSButton(checkboxWithTitle: title, target: self, action: action)
+        b.tag = tag
+        return b
+    }
+
+    // MARK: - Load values
+
+    private func loadValues() {
+        columnsStepper.integerValue = settings.columns
+        columnsLabel.stringValue = "\(settings.columns)"
+        rowsStepper.integerValue = settings.rows
+        rowsLabel.stringValue = "\(settings.rows)"
+        gutterSlider.doubleValue = Double(settings.gutter)
+        marginSlider.doubleValue = Double(settings.margin)
+        opacitySlider.doubleValue = Double(settings.backgroundOpacity)
+        lineColorWell.color = settings.lineColor
+        startColorWell.color = settings.gradientStart
+        endColorWell.color = settings.gradientEnd
+        highlightColorWell.color = settings.highlightColor
+        mouseButtonPopup.selectItem(at: settings.mouseButton.rawValue)
+        modCommand.state = settings.mouseModifiers.contains(.command) ? .on : .off
+        modOption.state = settings.mouseModifiers.contains(.option) ? .on : .off
+        modControl.state = settings.mouseModifiers.contains(.control) ? .on : .off
+        modShift.state = settings.mouseModifiers.contains(.shift) ? .on : .off
+        hotkeyRecorder.refreshTitle()
+        setCheckbox(tag: 1, settings.showCellNumbers)
+        setCheckbox(tag: 2, settings.useVisibleFrame)
+        setCheckbox(tag: 3, settings.snapToEdges)
+        setCheckbox(tag: 4, settings.mouseTriggerEnabled)
+        setCheckbox(tag: 5, settings.hotkeyEnabled)
+        setCheckbox(tag: 6, LoginItem.isEnabled)
+    }
+
+    private func setCheckbox(tag: Int, _ on: Bool) {
+        if let b = window?.contentView?.viewWithTag(tag) as? NSButton {
+            b.state = on ? .on : .off
+        }
+    }
+
+    // MARK: - Actions
+
+    @objc private func columnsChanged() { settings.columns = columnsStepper.integerValue; columnsLabel.stringValue = "\(settings.columns)" }
+    @objc private func rowsChanged() { settings.rows = rowsStepper.integerValue; rowsLabel.stringValue = "\(settings.rows)" }
+    @objc private func gutterChanged() { settings.gutter = CGFloat(gutterSlider.doubleValue) }
+    @objc private func marginChanged() { settings.margin = CGFloat(marginSlider.doubleValue) }
+    @objc private func opacityChanged() { settings.backgroundOpacity = CGFloat(opacitySlider.doubleValue) }
+    @objc private func lineColorChanged() { settings.lineColor = lineColorWell.color }
+    @objc private func startColorChanged() { settings.gradientStart = startColorWell.color }
+    @objc private func endColorChanged() { settings.gradientEnd = endColorWell.color }
+    @objc private func highlightColorChanged() { settings.highlightColor = highlightColorWell.color }
+    @objc private func cellNumbersChanged(_ s: NSButton) { settings.showCellNumbers = s.state == .on }
+    @objc private func visibleFrameChanged(_ s: NSButton) { settings.useVisibleFrame = s.state == .on }
+    @objc private func snapChanged(_ s: NSButton) { settings.snapToEdges = s.state == .on }
+    @objc private func mouseTriggerChanged(_ s: NSButton) { settings.mouseTriggerEnabled = s.state == .on }
+    @objc private func mouseButtonChanged() { settings.mouseButton = TriggerButton(rawValue: mouseButtonPopup.indexOfSelectedItem) ?? .right }
+    @objc private func hotkeyEnabledChanged(_ s: NSButton) { settings.hotkeyEnabled = s.state == .on }
+    @objc private func loginItemChanged(_ s: NSButton) { LoginItem.setEnabled(s.state == .on) }
+
+    @objc private func modifiersChanged() {
+        var flags: NSEvent.ModifierFlags = []
+        if modCommand.state == .on { flags.insert(.command) }
+        if modOption.state == .on { flags.insert(.option) }
+        if modControl.state == .on { flags.insert(.control) }
+        if modShift.state == .on { flags.insert(.shift) }
+        settings.mouseModifiers = flags
+    }
+}
