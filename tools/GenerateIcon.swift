@@ -50,7 +50,7 @@ func makeIcon(size S: CGFloat) -> NSBitmapImageRep {
     // Grid geometry.
     let gp = body.width * 0.17
     let g = body.insetBy(dx: gp, dy: gp)
-    let cols = 4, rows = 3
+    let cols = 3, rows = 3
     let cw = g.width / CGFloat(cols)
     let ch = g.height / CGFloat(rows)
 
