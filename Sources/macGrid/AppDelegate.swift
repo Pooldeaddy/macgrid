@@ -5,6 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let session = GridSessionController()
     private var statusItem: StatusItemController!
     private var settingsWindow: SettingsWindowController?
+    private var licenseWindow: LicenseWindowController?
 
     private var permissionTimer: Timer?
     private var tapStarted = false
@@ -13,6 +14,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = StatusItemController()
         statusItem.onOpenSettings = { [weak self] in self?.openSettings() }
         statusItem.onToggleEnabled = { [weak self] in self?.session.reloadConfiguration() }
+        statusItem.onOpenLicense = { [weak self] in self?.openLicense() }
+
+        if case .expired = LicenseManager.shared.status {
+            notifyTrialExpired()
+        }
 
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(settingsChanged),
@@ -77,5 +83,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             settingsWindow = SettingsWindowController()
         }
         settingsWindow?.showWindow()
+    }
+
+    private func openLicense() {
+        if licenseWindow == nil {
+            licenseWindow = LicenseWindowController()
+        }
+        licenseWindow?.showWindow()
+    }
+
+    private func notifyTrialExpired() {
+        let alert = NSAlert()
+        alert.messageText = "La prueba de macGrid ha caducado"
+        alert.informativeText = "Activa una licencia para seguir usando los gestos de rejilla y el ajuste a bordes."
+        alert.addButton(withTitle: "Comprar macGrid…")
+        alert.addButton(withTitle: "Introducir licencia…")
+        alert.addButton(withTitle: "Más tarde")
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            NSWorkspace.shared.open(LicenseManager.storeURL)
+        case .alertSecondButtonReturn:
+            openLicense()
+        default:
+            break
+        }
     }
 }

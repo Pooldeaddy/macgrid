@@ -8,6 +8,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     var onOpenSettings: (() -> Void)?
     var onToggleEnabled: (() -> Void)?
+    var onOpenLicense: (() -> Void)?
 
     override init() {
         super.init()
@@ -26,6 +27,13 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let header = NSMenuItem(title: "macGrid", action: nil, keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
+
+        let licenseStatus = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+        licenseStatus.isEnabled = false
+        licenseStatus.tag = 110
+        menu.addItem(licenseStatus)
+        menu.addItem(item("Comprar macGrid…", #selector(buy), tag: 111))
+        menu.addItem(item("Licencia…", #selector(openLicense)))
         menu.addItem(.separator())
 
         menu.addItem(item("Activado", #selector(toggleEnabled), tag: 100))
@@ -68,6 +76,23 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.item(withTag: 100)?.state = settings.enabled ? .on : .off
         menu.item(withTag: 102)?.state = LoginItem.isEnabled ? .on : .off
 
+        // License status line + "Buy" visibility.
+        if let statusItem = menu.item(withTag: 110) {
+            switch LicenseManager.shared.status {
+            case .licensed(let name):
+                statusItem.title = "Licencia activa — \(name)"
+            case .trial(let days):
+                statusItem.title = "Prueba: \(days) día(s) restantes"
+            case .expired:
+                statusItem.title = "Prueba caducada"
+            }
+        }
+        if case .licensed = LicenseManager.shared.status {
+            menu.item(withTag: 111)?.isHidden = true
+        } else {
+            menu.item(withTag: 111)?.isHidden = false
+        }
+
         // Tick the preset matching the current grid size (if any).
         if let gridSubmenu = menu.items.first(where: { $0.title == "Tamaño de rejilla" })?.submenu {
             for mi in gridSubmenu.items where mi.tag == 200 {
@@ -100,6 +125,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     @objc private func openSettings() {
         onOpenSettings?()
+    }
+
+    @objc private func openLicense() {
+        onOpenLicense?()
+    }
+
+    @objc private func buy() {
+        NSWorkspace.shared.open(LicenseManager.storeURL)
     }
 
     @objc private func setPreset(_ sender: NSMenuItem) {

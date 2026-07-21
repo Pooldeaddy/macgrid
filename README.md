@@ -93,6 +93,32 @@ swift build && .build/debug/macGrid
 > aceptado la licencia de Xcode. Si tienes Xcode con licencia aceptada puedes exportar tu
 > propio `DEVELOPER_DIR` o borrar esa línea.
 
+## Licencias (pago único, offline)
+
+macGrid incluye una capa de licencia con **prueba de 14 días** y **claves perpetuas**
+verificadas **sin servidor** con firma **Ed25519** (clave pública incrustada en la app).
+
+- Durante la prueba y con licencia activa, todo funciona. Al caducar la prueba sin licencia,
+  los gestos/snap se desactivan hasta activar una clave.
+- Estado y activación: icono de la barra ▦ › **Licencia…** / **Comprar macGrid…**.
+
+Flujo de claves (herramientas en `tools/`):
+
+```bash
+# 1) Generar TU par de claves de producción (una vez). Guarda la privada en secreto.
+swift tools/GenerateKeys.swift
+#    → pega la PUBLIC_KEY_BASE64 en LicenseManager.publicKeyBase64
+#    → pon tu URL de tienda en LicenseManager.storeURL
+
+# 2) Emitir una licencia (en producción esto lo hace tu servidor con el webhook de compra)
+swift tools/GenerateLicense.swift "<privateKeyBase64>" "Nombre Cliente" "email@cliente.com"
+#    → devuelve la clave de licencia que el cliente pega en la app
+```
+
+> La clave **privada nunca** se sube al repo (`tools/.license-private-key.txt` está en
+> `.gitignore`). Lo habitual es firmar las licencias en tu backend/tienda
+> (Lemon Squeezy/Paddle) al confirmarse el pago.
+
 ## Distribución (para que funcione en cualquier Mac)
 
 El `build.sh` genera una app firmada **ad-hoc**: perfecta para desarrollo en tu propio

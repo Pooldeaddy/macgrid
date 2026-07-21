@@ -78,7 +78,7 @@ final class GridSessionController: NSObject, MouseTapDelegate {
     // MARK: - Keyboard mode
 
     private func toggleKeyboardSession() {
-        guard Settings.shared.enabled else { return }
+        guard Settings.shared.enabled, LicenseManager.shared.isActive else { return }
         switch mode {
         case .keyboardArmed, .keyboardPainting:
             cancelSession()
@@ -124,7 +124,7 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         if mode.isPainting { return true }
 
         let s = Settings.shared
-        guard mode == .idle, s.enabled else { return false }
+        guard mode == .idle, s.enabled, LicenseManager.shared.isActive else { return false }
 
         // Grid gestures (only when mouse gestures are enabled).
         if s.mouseTriggerEnabled {

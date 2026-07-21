@@ -5,3 +5,5 @@ dist/
 *.swiftpm
 WindowGrid.exe
 WindowGrid_*.zip
+
+tools/.license-private-key.txt
