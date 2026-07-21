@@ -107,12 +107,19 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         // While draining a leftover button, swallow any further presses.
         if draining { return true }
 
+        // Right-click while a grid session is active re-anchors the selection
+        // start to the current mouse position.
+        if mode.isPainting, button == .right {
+            reAnchor(at: point)
+            return true
+        }
+
         // Keyboard-armed: the left button begins painting the focused window.
         if mode == .keyboardArmed, button == .left {
             return beginPaint(at: point, mode: .keyboardPainting)
         }
 
-        // While painting, swallow any extra button presses.
+        // While painting, swallow any other extra button presses.
         if mode.isPainting { return true }
 
         let s = Settings.shared
@@ -124,13 +131,13 @@ final class GridSessionController: NSObject, MouseTapDelegate {
             if button == .left, s.triggerLeftOption, modifiers.contains(.option) {
                 return beginPaint(at: point, mode: .mousePainting)
             }
-            // Gesture B: left + right chord (whichever completes the pair).
-            if s.triggerLeftRight, leftDown, rightDown {
-                // If the left button was pressed first, it already reached the app;
-                // close that press cleanly so the app doesn't drag its own window.
-                if button == .right {
-                    mouseTap.cancelPendingLeftPress(at: point)
-                }
+            // Gesture B: hold left, tap right → activate the grid. The right
+            // button does NOT need to stay held; the left button drives the
+            // resize and committing happens when the left button is released.
+            if s.triggerLeftRight, button == .right, leftDown {
+                // Left was pressed first and already reached the app; close that
+                // press cleanly so the app doesn't drag its own window.
+                mouseTap.cancelPendingLeftPress(at: point)
                 return beginPaint(at: point, mode: .mousePainting)
             }
         }
@@ -170,11 +177,14 @@ final class GridSessionController: NSObject, MouseTapDelegate {
             return false
         }
 
-        // Releasing *any* held button commits the current selection.
+        // Only the left button commits; the right button is a momentary trigger
+        // (and re-anchor), so releasing it just gets swallowed.
+        guard button == .left else { return true }
+
         updatePainting(to: point)
         applyLiveFrame()
         finish()
-        // A chord may leave one button still held; swallow it until released.
+        // If the right button is still held, swallow it until released.
         if leftDown || rightDown { draining = true }
         return true
     }
@@ -215,6 +225,20 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         overlay.show()
         overlay.setSelection((from: ctx.cell, to: ctx.cell), onScreen: ctx.screen)
         return true
+    }
+
+    /// Move the selection's start corner to the current mouse position, so the
+    /// resize now grows from here (triggered by a right-click while painting).
+    private func reAnchor(at point: CGPoint) {
+        guard let geo = paintingGeo, let screen = paintingScreen else { return }
+        let cocoaGlobal = CoordinateSpace.cocoa(fromQuartz: point)
+        let local = CGPoint(x: cocoaGlobal.x - screen.frame.minX,
+                            y: cocoaGlobal.y - screen.frame.minY)
+        let cell = geo.cell(atLocalPoint: local)
+        startCell = cell
+        currentCell = cell
+        overlay.setSelection((from: cell, to: cell), onScreen: screen)
+        applyLiveFrame()
     }
 
     /// Update the current cell (relative to the screen where painting began),

@@ -15,12 +15,16 @@ Dos formas de invocar la rejilla — ambas activas a la vez:
 ### 1. Gestos de ratón (estilo WindowGrid)
 Con el cursor **sobre la ventana** que quieras colocar, usa cualquiera de estos gestos:
 
-- **Clic izquierdo + ⌥ Opción**, o
-- **Clic izquierdo + clic derecho** (los dos botones a la vez).
+- **Clic izquierdo + ⌥ Opción** (mantén ambos y arrastra), o
+- **Mantén el clic izquierdo y da un toque con el derecho**: activa la rejilla. **No hace
+  falta mantener pulsado el derecho**; el **izquierdo** es el que arrastra y redimensiona.
 
-Aparece la rejilla; **arrastra** de una celda a otra y verás **la ventana redimensionándose
-en vivo** (con el rectángulo azul siguiendo el ratón). **Suelta cualquier botón** para
-fijar el tamaño. **Esc** cancela y restaura la ventana a su tamaño original.
+Aparece la rejilla; **arrastra** con el izquierdo de una celda a otra y verás **la ventana
+redimensionándose en vivo** (con el rectángulo azul siguiendo el ratón). **Suelta el botón
+izquierdo** para fijar el tamaño. **Esc** cancela y restaura la ventana.
+
+> Con la rejilla activa, **volver a pulsar el clic derecho** reancla el **inicio** de la
+> selección en la posición actual del ratón (útil para recolocar la esquina de partida).
 
 Ambos gestos se pueden activar/desactivar por separado en Ajustes.
 
