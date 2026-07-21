@@ -26,8 +26,25 @@ final class MouseTapController {
 
     private let escapeKeyCode: Int64 = 53
 
+    /// Tags events we synthesise ourselves so the tap passes them straight
+    /// through instead of re-processing them.
+    private static let syntheticMarker: Int64 = 0x6D47_7264 // 'mGrd'
+
     init(delegate: MouseTapDelegate) {
         self.delegate = delegate
+    }
+
+    /// Sends a synthetic left-mouse-up to close a left button press that already
+    /// reached the app before a chord gesture took over — otherwise the app
+    /// treats the still-held button as an in-progress window drag.
+    func cancelPendingLeftPress(at point: CGPoint) {
+        let source = CGEventSource(stateID: .combinedSessionState)
+        guard let up = CGEvent(mouseEventSource: source,
+                               mouseType: .leftMouseUp,
+                               mouseCursorPosition: point,
+                               mouseButton: .left) else { return }
+        up.setIntegerValueField(.eventSourceUserData, value: Self.syntheticMarker)
+        up.post(tap: .cgSessionEventTap)
     }
 
     // MARK: - Lifecycle
@@ -94,6 +111,11 @@ final class MouseTapController {
 
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         reEnableIfNeeded(type)
+
+        // Never re-process our own synthetic events.
+        if event.getIntegerValueField(.eventSourceUserData) == Self.syntheticMarker {
+            return Unmanaged.passUnretained(event)
+        }
 
         guard let delegate else { return Unmanaged.passUnretained(event) }
         let point = event.location

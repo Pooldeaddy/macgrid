@@ -37,6 +37,9 @@ final class GridSessionController: NSObject, MouseTapDelegate {
     // Live mouse-button state, used to detect the left+right chord.
     private var leftDown = false
     private var rightDown = false
+    /// After committing a chord, swallow events from any button still held down
+    /// until every button is released, so the underlying app never acts on them.
+    private var draining = false
 
     // MARK: - Lifecycle
 
@@ -91,6 +94,9 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         case .other: break
         }
 
+        // While draining a leftover button, swallow any further presses.
+        if draining { return true }
+
         // Keyboard-armed: the left button begins painting the focused window.
         if mode == .keyboardArmed, button == .left {
             return beginPaint(at: point, mode: .keyboardPainting)
@@ -108,28 +114,44 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         }
         // Gesture B: left + right chord (whichever completes the pair).
         if s.triggerLeftRight, leftDown, rightDown {
+            // If the left button was pressed first, it already reached the app;
+            // close that press cleanly so the app doesn't drag its own window.
+            if button == .right {
+                mouseTap.cancelPendingLeftPress(at: point)
+            }
             return beginPaint(at: point, mode: .mousePainting)
         }
         return false
     }
 
     func mouseDragged(atQuartz point: CGPoint) -> Bool {
+        if draining { return true }
         guard mode.isPainting else { return false }
         updatePainting(to: point)
         return true
     }
 
     func mouseUp(_ button: TapMouseButton, atQuartz point: CGPoint) -> Bool {
+        let wasPainting = mode.isPainting
         switch button {
         case .left: leftDown = false
         case .right: rightDown = false
         case .other: break
         }
-        guard mode.isPainting else { return false }
+
+        // Finishing draining once the last held button is released.
+        if draining {
+            if !leftDown && !rightDown { draining = false }
+            return true
+        }
+        guard wasPainting else { return false }
+
         // Releasing *any* held button commits the current selection.
         updatePainting(to: point)
         applyLiveFrame()
         finish()
+        // A chord may leave one button still held; swallow it until released.
+        if leftDown || rightDown { draining = true }
         return true
     }
 
@@ -140,6 +162,8 @@ final class GridSessionController: NSObject, MouseTapDelegate {
             AccessibilityManager.setFrame(originalFrame, of: target)
         }
         finish()
+        // If a mouse button is still held (e.g. cancelling a chord), swallow it.
+        if leftDown || rightDown { draining = true }
         return true
     }
 
