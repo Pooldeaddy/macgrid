@@ -39,6 +39,7 @@ final class Settings {
             Keys.gradientStart: "#3B82F6FF",
             Keys.gradientEnd: "#8B5CF6FF",
             Keys.highlightColor: "#22D3EEFF",
+            Keys.liveResize: true,
             Keys.snapToEdges: true,
             Keys.edgeSnapThreshold: 22.0,
             Keys.edgeSnapCorners: true,
@@ -69,6 +70,7 @@ final class Settings {
         static let gradientStart = "gradientStart"
         static let gradientEnd = "gradientEnd"
         static let highlightColor = "highlightColor"
+        static let liveResize = "liveResize"
         static let snapToEdges = "snapToEdges"
         static let edgeSnapThreshold = "edgeSnapThreshold"
         static let edgeSnapCorners = "edgeSnapCorners"
@@ -158,6 +160,13 @@ final class Settings {
     }
 
     // MARK: - Behaviour
+
+    /// Resize the window continuously while dragging (vs. only on release).
+    /// Turning this off is smoother for graphics-heavy apps (Photos, Maps).
+    var liveResize: Bool {
+        get { defaults.bool(forKey: Keys.liveResize) }
+        set { defaults.set(newValue, forKey: Keys.liveResize); notifyChanged() }
+    }
 
     /// Master switch for dragging a window to a screen edge/corner to resize it.
     var edgeSnapEnabled: Bool {

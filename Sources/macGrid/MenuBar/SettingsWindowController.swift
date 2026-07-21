@@ -83,6 +83,7 @@ final class SettingsWindowController: NSWindowController {
 
         stack.addArrangedSubview(checkbox("Mostrar números de celda", action: #selector(cellNumbersChanged), tag: 1))
         stack.addArrangedSubview(checkbox("Excluir barra de menús y Dock", action: #selector(visibleFrameChanged), tag: 2))
+        stack.addArrangedSubview(checkbox("Redimensionar en vivo (desactívalo si notas lag en apps gráficas)", action: #selector(liveResizeChanged), tag: 10))
 
         stack.addArrangedSubview(section("Acercar a bordes"))
         stack.addArrangedSubview(checkbox("Redimensionar al arrastrar a un borde", action: #selector(edgeSnapChanged), tag: 3))
@@ -206,6 +207,7 @@ final class SettingsWindowController: NSWindowController {
         setCheckbox(tag: 7, settings.triggerLeftOption)
         setCheckbox(tag: 8, settings.triggerLeftRight)
         setCheckbox(tag: 9, settings.edgeSnapCorners)
+        setCheckbox(tag: 10, settings.liveResize)
     }
 
     private func setCheckbox(tag: Int, _ on: Bool) {
@@ -227,6 +229,7 @@ final class SettingsWindowController: NSWindowController {
     @objc private func highlightColorChanged() { settings.highlightColor = highlightColorWell.color }
     @objc private func cellNumbersChanged(_ s: NSButton) { settings.showCellNumbers = s.state == .on }
     @objc private func visibleFrameChanged(_ s: NSButton) { settings.useVisibleFrame = s.state == .on }
+    @objc private func liveResizeChanged(_ s: NSButton) { settings.liveResize = s.state == .on }
     @objc private func edgeSnapChanged(_ s: NSButton) { settings.edgeSnapEnabled = s.state == .on }
     @objc private func thresholdChanged() { settings.edgeSnapThreshold = CGFloat(thresholdSlider.doubleValue) }
     @objc private func cornersChanged(_ s: NSButton) { settings.edgeSnapCorners = s.state == .on }

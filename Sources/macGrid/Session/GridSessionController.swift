@@ -183,7 +183,7 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         guard button == .left else { return true }
 
         updatePainting(to: point)
-        applyLiveFrame()
+        applyFinalFrame()
         finish()
         // If the right button is still held, swallow it until released.
         if leftDown || rightDown { draining = true }
@@ -239,7 +239,7 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         startCell = cell
         currentCell = cell
         overlay.setSelection((from: cell, to: cell), onScreen: screen)
-        applyLiveFrame()
+        if Settings.shared.liveResize { applyLiveFrame() }
     }
 
     /// Update the current cell (relative to the screen where painting began),
@@ -253,22 +253,34 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         guard cell != currentCell else { return }
         currentCell = cell
         overlay.setSelection((from: start, to: cell), onScreen: screen)
-        applyLiveFrame()
+        if Settings.shared.liveResize { applyLiveFrame() }
     }
 
-    /// Resize the target window to the current selection (Quartz coordinates).
-    private func applyLiveFrame() {
-        guard let target,
-              let geo = paintingGeo,
+    /// The current selection as a Quartz-coordinate rect.
+    private func currentQuartzRect() -> CGRect? {
+        guard let geo = paintingGeo,
               let screen = paintingScreen,
               let start = startCell,
-              let end = currentCell else { return }
+              let end = currentCell else { return nil }
         let localRect = geo.selectionFrame(from: start, to: end)
         let cocoaRect = CGRect(x: localRect.minX + screen.frame.minX,
                                y: localRect.minY + screen.frame.minY,
                                width: localRect.width,
                                height: localRect.height)
-        AccessibilityManager.setFrame(CoordinateSpace.quartz(fromCocoa: cocoaRect), of: target)
+        return CoordinateSpace.quartz(fromCocoa: cocoaRect)
+    }
+
+    /// Live update while dragging — coalesced and off the event-tap thread so a
+    /// graphics-heavy app (Photos, Maps) can't stall the gesture.
+    private func applyLiveFrame() {
+        guard let target, let rect = currentQuartzRect() else { return }
+        AccessibilityManager.setFrameCoalesced(rect, of: target)
+    }
+
+    /// Definitive placement when the gesture ends.
+    private func applyFinalFrame() {
+        guard let target, let rect = currentQuartzRect() else { return }
+        AccessibilityManager.setFrameCoalesced(rect, of: target, robust: true)
     }
 
     private func cancelSession() {
