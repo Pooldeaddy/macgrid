@@ -1,0 +1,94 @@
+/* Common */
+"common.buy" = "Acheter macGrid…";
+"common.later" = "Plus tard";
+"common.apply" = "Appliquer";
+"common.cancel" = "Annuler";
+
+/* Menu bar */
+"menu.license" = "Licence…";
+"menu.enabled" = "Activé";
+"menu.grantAccessibility" = "Autoriser l’accès à l’Accessibilité…";
+"menu.accessibilityGranted" = "Accès à l’Accessibilité accordé ✓";
+"menu.grid.size" = "Taille de la grille";
+"menu.grid.custom" = "Personnalisée…";
+"menu.loginItem" = "Lancer à l’ouverture de session";
+"menu.settings" = "Réglages…";
+"menu.quit" = "Quitter macGrid";
+
+/* License status (menu) */
+"license.menu.active" = "Licence active — %@";
+"license.menu.expired" = "Essai expiré";
+"license.menu.blocked" = "Licence bloquée";
+
+/* Custom grid dialog */
+"grid.custom.title" = "Taille de grille personnalisée";
+"grid.custom.message" = "Saisissez le nombre de colonnes et de lignes (1–64).";
+"grid.custom.columns" = "Colonnes";
+"grid.custom.rows" = "Lignes";
+
+/* Accessibility alert */
+"alert.accessibility.title" = "macGrid a besoin de l’autorisation d’Accessibilité";
+"alert.accessibility.body" = "Pour déplacer et redimensionner les fenêtres des autres apps, autorisez macGrid dans Réglages Système › Confidentialité et sécurité › Accessibilité.\n\nmacGrid fonctionnera automatiquement dès que vous l’aurez autorisé.";
+"alert.accessibility.open" = "Ouvrir les Réglages";
+
+/* License alerts */
+"alert.invalidLicense.title" = "macGrid : licence non valide";
+"alert.enterLicense" = "Saisir une licence…";
+"alert.trialExpired.title" = "Votre essai de macGrid a expiré";
+"alert.trialExpired.body" = "Activez une licence pour continuer à utiliser les gestes de grille et l’accrochage aux bords.";
+
+/* Settings window */
+"settings.window.title" = "Réglages de macGrid";
+"settings.section.grid" = "Grille";
+"settings.section.appearance" = "Apparence";
+"settings.section.snap" = "Accrochage aux bords";
+"settings.section.mouse" = "Gestes de la souris";
+"settings.section.hotkey" = "Raccourci clavier";
+"settings.section.system" = "Système";
+"settings.columns" = "Colonnes";
+"settings.rows" = "Lignes";
+"settings.gutter" = "Espacement (px)";
+"settings.margin" = "Marge extérieure (px)";
+"settings.opacity" = "Opacité du fond";
+"settings.lineColor" = "Couleur des lignes";
+"settings.gradientStart" = "Début du dégradé";
+"settings.gradientEnd" = "Fin du dégradé";
+"settings.highlightColor" = "Couleur de sélection";
+"settings.showCellNumbers" = "Afficher les numéros de cellule";
+"settings.excludeMenuDock" = "Exclure la barre des menus et le Dock";
+"settings.liveResize" = "Redimensionnement en direct (désactivez-le en cas de latence dans les apps graphiques)";
+"settings.snap.enable" = "Redimensionner en glissant vers un bord";
+"settings.snap.threshold" = "Sensibilité des bords (px)";
+"settings.snap.corners" = "Coins → quarts d’écran";
+"settings.centerEdge" = "Centrer avec le bord";
+"settings.mouse.enable" = "Activer les gestes de la souris";
+"settings.mouse.leftOption" = "Clic gauche + ⌥ Option";
+"settings.mouse.leftRight" = "Clic gauche + clic droit";
+"settings.hotkey.enable" = "Activer le raccourci global";
+"settings.hotkey.combo" = "Combinaison";
+"settings.system.loginItem" = "Lancer à l’ouverture de session";
+
+/* Center edge */
+"centerEdge.bottom" = "Bas";
+"centerEdge.top" = "Haut";
+
+/* Hotkey recorder */
+"hotkey.recording" = "Appuyez sur une combinaison…";
+
+/* License window */
+"license.window.title" = "Licence macGrid";
+"license.window.hint" = "Collez votre clé de licence ici et cliquez sur Activer. Votre achat vous est envoyé par e-mail.";
+"license.window.activate" = "Activer";
+"license.window.remove" = "Retirer la licence";
+"license.window.active" = "✓ Licence active — %@";
+"license.window.expired" = "Essai expiré — activez une licence pour continuer à utiliser macGrid";
+"license.result.verifying" = "Vérification…";
+"license.result.success" = "Licence activée ! Merci.";
+"license.result.invalidKey" = "La clé n’est pas valide. Vérifiez que vous l’avez copiée en entier.";
+"license.result.revoked" = "Cette licence a été révoquée.";
+"license.result.deviceLimit" = "Limite d’appareils atteinte (%d/%d). Désactivez-en un depuis votre compte pour continuer.";
+"license.result.notFound" = "Licence introuvable.";
+"license.result.network" = "Impossible de contacter le serveur. Vérifiez votre connexion et réessayez.";
+"license.result.removed" = "Licence supprimée (retour au mode d’essai).";
+"license.blocked.deauthorized" = "Cet appareil n’est plus autorisé. Activez-le à nouveau.";
+"license.blocked.invalid" = "Cette licence n’est pas valide sur cet appareil.";

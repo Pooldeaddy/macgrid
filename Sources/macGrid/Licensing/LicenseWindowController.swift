@@ -12,7 +12,7 @@ final class LicenseWindowController: NSWindowController {
                               styleMask: [.titled, .closable],
                               backing: .buffered,
                               defer: false)
-        window.title = "Licencia de macGrid"
+        window.title = L("license.window.title")
         window.isReleasedWhenClosed = false
         self.init(window: window)
         buildUI()
@@ -43,8 +43,7 @@ final class LicenseWindowController: NSWindowController {
         statusLabel.font = .systemFont(ofSize: 13, weight: .medium)
         stack.addArrangedSubview(statusLabel)
 
-        let hint = NSTextField(wrappingLabelWithString:
-            "Pega aquí tu clave de licencia y pulsa Activar. La compra te la envía por correo.")
+        let hint = NSTextField(wrappingLabelWithString: L("license.window.hint"))
         hint.font = .systemFont(ofSize: 12)
         hint.textColor = .secondaryLabelColor
         hint.preferredMaxLayoutWidth = 420
@@ -63,10 +62,10 @@ final class LicenseWindowController: NSWindowController {
         scroll.documentView = keyTextView
         stack.addArrangedSubview(scroll)
 
-        let activate = NSButton(title: "Activar", target: self, action: #selector(activate))
+        let activate = NSButton(title: L("license.window.activate"), target: self, action: #selector(activate))
         activate.keyEquivalent = "\r"
-        let buy = NSButton(title: "Comprar macGrid…", target: self, action: #selector(buy))
-        let remove = NSButton(title: "Quitar licencia", target: self, action: #selector(remove))
+        let buy = NSButton(title: L("common.buy"), target: self, action: #selector(buy))
+        let remove = NSButton(title: L("license.window.remove"), target: self, action: #selector(remove))
         let buttons = NSStackView(views: [activate, buy, remove])
         buttons.orientation = .horizontal
         buttons.spacing = 10
@@ -87,13 +86,13 @@ final class LicenseWindowController: NSWindowController {
     private func refresh() {
         switch LicenseManager.shared.status {
         case .licensed(let name):
-            statusLabel.stringValue = "✓ Licencia activa — \(name)"
+            statusLabel.stringValue = Lf("license.window.active", name)
             statusLabel.textColor = .systemGreen
         case .trial(let days):
-            statusLabel.stringValue = "Versión de prueba — \(days) día(s) restantes"
+            statusLabel.stringValue = Lplural("license.window.trial", days)
             statusLabel.textColor = .labelColor
         case .expired:
-            statusLabel.stringValue = "Prueba caducada — activa una licencia para seguir usando macGrid"
+            statusLabel.stringValue = L("license.window.expired")
             statusLabel.textColor = .systemRed
         case .blocked(let reason):
             statusLabel.stringValue = "⚠︎ " + reason
@@ -105,28 +104,28 @@ final class LicenseWindowController: NSWindowController {
 
     @objc private func activate() {
         let key = keyTextView.string
-        resultLabel.stringValue = "Verificando…"
+        resultLabel.stringValue = L("license.result.verifying")
         resultLabel.textColor = .secondaryLabelColor
         LicenseManager.shared.activate(key) { [weak self] result in
             guard let self else { return }
             switch result {
             case .success:
-                self.resultLabel.stringValue = "¡Licencia activada! Gracias."
+                self.resultLabel.stringValue = L("license.result.success")
                 self.resultLabel.textColor = .systemGreen
             case .invalidKey:
-                self.resultLabel.stringValue = "La clave no es válida. Revisa que la copiaste completa."
+                self.resultLabel.stringValue = L("license.result.invalidKey")
                 self.resultLabel.textColor = .systemRed
             case .revoked:
-                self.resultLabel.stringValue = "Esta licencia ha sido revocada."
+                self.resultLabel.stringValue = L("license.result.revoked")
                 self.resultLabel.textColor = .systemRed
             case .deviceLimit(let used, let limit):
-                self.resultLabel.stringValue = "Límite de dispositivos alcanzado (\(used)/\(limit)). Desactiva uno desde tu cuenta para continuar."
+                self.resultLabel.stringValue = Lf("license.result.deviceLimit", used, limit)
                 self.resultLabel.textColor = .systemRed
             case .notFound:
-                self.resultLabel.stringValue = "Licencia no encontrada."
+                self.resultLabel.stringValue = L("license.result.notFound")
                 self.resultLabel.textColor = .systemRed
             case .network:
-                self.resultLabel.stringValue = "No se pudo contactar con el servidor. Revisa tu conexión e inténtalo de nuevo."
+                self.resultLabel.stringValue = L("license.result.network")
                 self.resultLabel.textColor = .systemRed
             }
             self.refresh()
@@ -140,7 +139,7 @@ final class LicenseWindowController: NSWindowController {
     @objc private func remove() {
         LicenseManager.shared.deactivate()
         keyTextView.string = ""
-        resultLabel.stringValue = "Licencia eliminada (vuelves al modo prueba)."
+        resultLabel.stringValue = L("license.result.removed")
         resultLabel.textColor = .secondaryLabelColor
         refresh()
     }

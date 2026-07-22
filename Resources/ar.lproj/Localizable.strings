@@ -1,0 +1,94 @@
+/* Common */
+"common.buy" = "شراء macGrid…";
+"common.later" = "لاحقًا";
+"common.apply" = "تطبيق";
+"common.cancel" = "إلغاء";
+
+/* Menu bar */
+"menu.license" = "الترخيص…";
+"menu.enabled" = "مُفعّل";
+"menu.grantAccessibility" = "منح إذن الوصول (Accessibility)…";
+"menu.accessibilityGranted" = "تم منح إذن الوصول ✓";
+"menu.grid.size" = "حجم الشبكة";
+"menu.grid.custom" = "مخصّص…";
+"menu.loginItem" = "التشغيل عند تسجيل الدخول";
+"menu.settings" = "الإعدادات…";
+"menu.quit" = "إنهاء macGrid";
+
+/* License status (menu) */
+"license.menu.active" = "الترخيص نشط — %@";
+"license.menu.expired" = "انتهت الفترة التجريبية";
+"license.menu.blocked" = "الترخيص محظور";
+
+/* Custom grid dialog */
+"grid.custom.title" = "حجم شبكة مخصّص";
+"grid.custom.message" = "أدخل عدد الأعمدة والصفوف (1–64).";
+"grid.custom.columns" = "الأعمدة";
+"grid.custom.rows" = "الصفوف";
+
+/* Accessibility alert */
+"alert.accessibility.title" = "يحتاج macGrid إلى إذن الوصول (Accessibility)";
+"alert.accessibility.body" = "لتحريك نوافذ التطبيقات الأخرى وتغيير حجمها، امنح macGrid الإذن من إعدادات النظام › الخصوصية والأمان › الوصول (Accessibility).\n\nسيبدأ macGrid العمل تلقائيًا بمجرد منح الإذن.";
+"alert.accessibility.open" = "فتح الإعدادات";
+
+/* License alerts */
+"alert.invalidLicense.title" = "macGrid: ترخيص غير صالح";
+"alert.enterLicense" = "إدخال الترخيص…";
+"alert.trialExpired.title" = "انتهت الفترة التجريبية لـ macGrid";
+"alert.trialExpired.body" = "فعّل ترخيصًا لمواصلة استخدام إيماءات الشبكة والالتصاق بالحواف.";
+
+/* Settings window */
+"settings.window.title" = "إعدادات macGrid";
+"settings.section.grid" = "الشبكة";
+"settings.section.appearance" = "المظهر";
+"settings.section.snap" = "الالتصاق بالحواف";
+"settings.section.mouse" = "إيماءات الماوس";
+"settings.section.hotkey" = "اختصار لوحة المفاتيح";
+"settings.section.system" = "النظام";
+"settings.columns" = "الأعمدة";
+"settings.rows" = "الصفوف";
+"settings.gutter" = "التباعد (بكسل)";
+"settings.margin" = "الهامش الخارجي (بكسل)";
+"settings.opacity" = "عتامة الخلفية";
+"settings.lineColor" = "لون الخط";
+"settings.gradientStart" = "بداية التدرّج";
+"settings.gradientEnd" = "نهاية التدرّج";
+"settings.highlightColor" = "لون التحديد";
+"settings.showCellNumbers" = "إظهار أرقام الخلايا";
+"settings.excludeMenuDock" = "استبعاد شريط القوائم و Dock";
+"settings.liveResize" = "تغيير الحجم مباشرةً (أوقفه إذا لاحظت تأخّرًا في تطبيقات الرسوميات)";
+"settings.snap.enable" = "تغيير الحجم عند السحب إلى حافة";
+"settings.snap.threshold" = "حساسية الحافة (بكسل)";
+"settings.snap.corners" = "الزوايا ← أرباع الشاشة";
+"settings.centerEdge" = "التوسيط بالحافة";
+"settings.mouse.enable" = "تفعيل إيماءات الماوس";
+"settings.mouse.leftOption" = "النقر الأيسر + ⌥ Option";
+"settings.mouse.leftRight" = "النقر الأيسر + النقر الأيمن";
+"settings.hotkey.enable" = "تفعيل الاختصار العام";
+"settings.hotkey.combo" = "التركيبة";
+"settings.system.loginItem" = "التشغيل عند تسجيل الدخول";
+
+/* Center edge */
+"centerEdge.bottom" = "أسفل";
+"centerEdge.top" = "أعلى";
+
+/* Hotkey recorder */
+"hotkey.recording" = "اضغط تركيبة مفاتيح…";
+
+/* License window */
+"license.window.title" = "ترخيص macGrid";
+"license.window.hint" = "الصق مفتاح الترخيص هنا واضغط تفعيل. يُرسَل الشراء إليك عبر البريد الإلكتروني.";
+"license.window.activate" = "تفعيل";
+"license.window.remove" = "إزالة الترخيص";
+"license.window.active" = "✓ الترخيص نشط — %@";
+"license.window.expired" = "انتهت الفترة التجريبية — فعّل ترخيصًا لمواصلة استخدام macGrid";
+"license.result.verifying" = "جارٍ التحقق…";
+"license.result.success" = "تم تفعيل الترخيص! شكرًا لك.";
+"license.result.invalidKey" = "المفتاح غير صالح. تأكد من نسخه كاملًا.";
+"license.result.revoked" = "تم إلغاء هذا الترخيص.";
+"license.result.deviceLimit" = "تم بلوغ حد الأجهزة (%d/%d). ألغِ تفعيل جهاز من حسابك للمتابعة.";
+"license.result.notFound" = "لم يُعثر على الترخيص.";
+"license.result.network" = "تعذّر الاتصال بالخادم. تحقق من اتصالك وحاول مرة أخرى.";
+"license.result.removed" = "تمت إزالة الترخيص (العودة إلى الوضع التجريبي).";
+"license.blocked.deauthorized" = "لم يعد هذا الجهاز مُصرَّحًا له. فعّله مرة أخرى.";
+"license.blocked.invalid" = "هذا الترخيص غير صالح على هذا الجهاز.";

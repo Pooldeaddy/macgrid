@@ -22,7 +22,7 @@ final class KeyRecorderButton: NSButton {
 
     func refreshTitle() {
         let s = Settings.shared
-        title = recording ? "Pulsa una combinación…"
+        title = recording ? L("hotkey.recording")
                           : KeyCodeNames.describe(keyCode: s.hotkeyKeyCode, modifiers: s.hotkeyModifiers)
     }
 

@@ -1,0 +1,94 @@
+/* Common */
+"common.buy" = "Comprar macGrid…";
+"common.later" = "Más tarde";
+"common.apply" = "Aplicar";
+"common.cancel" = "Cancelar";
+
+/* Menu bar */
+"menu.license" = "Licencia…";
+"menu.enabled" = "Activado";
+"menu.grantAccessibility" = "Conceder permiso de Accesibilidad…";
+"menu.accessibilityGranted" = "Permiso de Accesibilidad concedido ✓";
+"menu.grid.size" = "Tamaño de rejilla";
+"menu.grid.custom" = "Personalizado…";
+"menu.loginItem" = "Arrancar al iniciar sesión";
+"menu.settings" = "Ajustes…";
+"menu.quit" = "Salir de macGrid";
+
+/* License status (menu) */
+"license.menu.active" = "Licencia activa — %@";
+"license.menu.expired" = "Prueba caducada";
+"license.menu.blocked" = "Licencia bloqueada";
+
+/* Custom grid dialog */
+"grid.custom.title" = "Tamaño de rejilla personalizado";
+"grid.custom.message" = "Introduce el número de columnas y filas (1–64).";
+"grid.custom.columns" = "Columnas";
+"grid.custom.rows" = "Filas";
+
+/* Accessibility alert */
+"alert.accessibility.title" = "macGrid necesita permiso de Accesibilidad";
+"alert.accessibility.body" = "Para poder mover y redimensionar las ventanas de otras aplicaciones, concede acceso a macGrid en Ajustes del Sistema › Privacidad y seguridad › Accesibilidad.\n\nmacGrid empezará a funcionar automáticamente en cuanto lo concedas.";
+"alert.accessibility.open" = "Abrir Ajustes";
+
+/* License alerts */
+"alert.invalidLicense.title" = "macGrid: licencia no válida";
+"alert.enterLicense" = "Introducir licencia…";
+"alert.trialExpired.title" = "La prueba de macGrid ha caducado";
+"alert.trialExpired.body" = "Activa una licencia para seguir usando los gestos de rejilla y el ajuste a bordes.";
+
+/* Settings window */
+"settings.window.title" = "Ajustes de macGrid";
+"settings.section.grid" = "Rejilla";
+"settings.section.appearance" = "Apariencia";
+"settings.section.snap" = "Acercar a bordes";
+"settings.section.mouse" = "Gestos de ratón";
+"settings.section.hotkey" = "Atajo de teclado";
+"settings.section.system" = "Sistema";
+"settings.columns" = "Columnas";
+"settings.rows" = "Filas";
+"settings.gutter" = "Separación (px)";
+"settings.margin" = "Margen exterior (px)";
+"settings.opacity" = "Opacidad de fondo";
+"settings.lineColor" = "Color de línea";
+"settings.gradientStart" = "Degradado inicio";
+"settings.gradientEnd" = "Degradado fin";
+"settings.highlightColor" = "Color de selección";
+"settings.showCellNumbers" = "Mostrar números de celda";
+"settings.excludeMenuDock" = "Excluir barra de menús y Dock";
+"settings.liveResize" = "Redimensionar en vivo (desactívalo si notas lag en apps gráficas)";
+"settings.snap.enable" = "Redimensionar al arrastrar a un borde";
+"settings.snap.threshold" = "Sensibilidad de borde (px)";
+"settings.snap.corners" = "Esquinas → cuartos de pantalla";
+"settings.centerEdge" = "Centrar con el borde";
+"settings.mouse.enable" = "Habilitar gestos de ratón";
+"settings.mouse.leftOption" = "Clic izquierdo + ⌥ Opción";
+"settings.mouse.leftRight" = "Clic izquierdo + clic derecho";
+"settings.hotkey.enable" = "Habilitar atajo global";
+"settings.hotkey.combo" = "Combinación";
+"settings.system.loginItem" = "Arrancar al iniciar sesión";
+
+/* Center edge */
+"centerEdge.bottom" = "Inferior";
+"centerEdge.top" = "Superior";
+
+/* Hotkey recorder */
+"hotkey.recording" = "Pulsa una combinación…";
+
+/* License window */
+"license.window.title" = "Licencia de macGrid";
+"license.window.hint" = "Pega aquí tu clave de licencia y pulsa Activar. La compra te la envía por correo.";
+"license.window.activate" = "Activar";
+"license.window.remove" = "Quitar licencia";
+"license.window.active" = "✓ Licencia activa — %@";
+"license.window.expired" = "Prueba caducada — activa una licencia para seguir usando macGrid";
+"license.result.verifying" = "Verificando…";
+"license.result.success" = "¡Licencia activada! Gracias.";
+"license.result.invalidKey" = "La clave no es válida. Revisa que la copiaste completa.";
+"license.result.revoked" = "Esta licencia ha sido revocada.";
+"license.result.deviceLimit" = "Límite de dispositivos alcanzado (%d/%d). Desactiva uno desde tu cuenta para continuar.";
+"license.result.notFound" = "Licencia no encontrada.";
+"license.result.network" = "No se pudo contactar con el servidor. Revisa tu conexión e inténtalo de nuevo.";
+"license.result.removed" = "Licencia eliminada (vuelves al modo prueba).";
+"license.blocked.deauthorized" = "Este equipo ya no está autorizado. Vuelve a activarlo.";
+"license.blocked.invalid" = "Esta licencia no es válida en este equipo.";

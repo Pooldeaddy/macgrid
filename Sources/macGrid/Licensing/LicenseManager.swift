@@ -135,8 +135,7 @@ final class LicenseManager {
         if let stored = defaults.string(forKey: Keys.licenseString),
            let payload = verify(stored) {
             if defaults.bool(forKey: Keys.serverInvalid) {
-                return .blocked(reason: defaults.string(forKey: Keys.serverReason)
-                                ?? "Esta licencia no es válida en este equipo.")
+                return .blocked(reason: localizedBlockReason())
             }
             return .licensed(name: payload.name)
         }
@@ -212,11 +211,11 @@ final class LicenseManager {
                 self.defaults.set(Date().timeIntervalSince1970, forKey: Keys.lastValidated)
                 NotificationCenter.default.post(name: LicenseManager.didChange, object: self)
             case .revoked:
-                self.blockLicense("Esta licencia ha sido revocada.")
+                self.blockLicense("revoked")
             case .notFound:
-                self.blockLicense("Licencia no encontrada.")
+                self.blockLicense("not_found")
             case .notActive, .deviceLimit:
-                self.blockLicense("Este equipo ya no está autorizado. Vuelve a activarlo.")
+                self.blockLicense("deauthorized")
             case .network:
                 break // offline: keep working
             }
@@ -231,10 +230,21 @@ final class LicenseManager {
         NotificationCenter.default.post(name: LicenseManager.didChange, object: self)
     }
 
-    private func blockLicense(_ reason: String) {
+    /// Store a stable reason *code* (not a localized string) so the message can
+    /// be shown in the user's current language whenever it's read.
+    private func blockLicense(_ code: String) {
         defaults.set(true, forKey: Keys.serverInvalid)
-        defaults.set(reason, forKey: Keys.serverReason)
+        defaults.set(code, forKey: Keys.serverReason)
         NotificationCenter.default.post(name: LicenseManager.didChange, object: self)
+    }
+
+    private func localizedBlockReason() -> String {
+        switch defaults.string(forKey: Keys.serverReason) {
+        case "revoked":      return L("license.result.revoked")
+        case "not_found":    return L("license.result.notFound")
+        case "deauthorized": return L("license.blocked.deauthorized")
+        default:             return L("license.blocked.invalid")
+        }
     }
 
     private func validateOnline(key: String, mode: String,

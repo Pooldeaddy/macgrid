@@ -26,7 +26,7 @@ final class SettingsWindowController: NSWindowController {
                               styleMask: [.titled, .closable, .miniaturizable],
                               backing: .buffered,
                               defer: false)
-        window.title = "Ajustes de macGrid"
+        window.title = L("settings.window.title")
         window.isReleasedWhenClosed = false
         self.init(window: window)
         buildUI()
@@ -51,64 +51,64 @@ final class SettingsWindowController: NSWindowController {
         stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
         stack.translatesAutoresizingMaskIntoConstraints = false
 
-        stack.addArrangedSubview(section("Rejilla"))
+        stack.addArrangedSubview(section(L("settings.section.grid")))
 
         columnsStepper.minValue = 1; columnsStepper.maxValue = 64
         columnsStepper.target = self; columnsStepper.action = #selector(columnsChanged)
-        stack.addArrangedSubview(labeledRow("Columnas", control: stepperGroup(columnsStepper, columnsLabel)))
+        stack.addArrangedSubview(labeledRow(L("settings.columns"), control: stepperGroup(columnsStepper, columnsLabel)))
 
         rowsStepper.minValue = 1; rowsStepper.maxValue = 64
         rowsStepper.target = self; rowsStepper.action = #selector(rowsChanged)
-        stack.addArrangedSubview(labeledRow("Filas", control: stepperGroup(rowsStepper, rowsLabel)))
+        stack.addArrangedSubview(labeledRow(L("settings.rows"), control: stepperGroup(rowsStepper, rowsLabel)))
 
         configureSlider(gutterSlider, min: 0, max: 40, action: #selector(gutterChanged))
-        stack.addArrangedSubview(labeledRow("Separación (px)", control: gutterSlider))
+        stack.addArrangedSubview(labeledRow(L("settings.gutter"), control: gutterSlider))
 
         configureSlider(marginSlider, min: 0, max: 120, action: #selector(marginChanged))
-        stack.addArrangedSubview(labeledRow("Margen exterior (px)", control: marginSlider))
+        stack.addArrangedSubview(labeledRow(L("settings.margin"), control: marginSlider))
 
-        stack.addArrangedSubview(section("Apariencia"))
+        stack.addArrangedSubview(section(L("settings.section.appearance")))
 
         configureSlider(opacitySlider, min: 0, max: 1, action: #selector(opacityChanged))
-        stack.addArrangedSubview(labeledRow("Opacidad de fondo", control: opacitySlider))
+        stack.addArrangedSubview(labeledRow(L("settings.opacity"), control: opacitySlider))
 
         setupColorWell(lineColorWell, action: #selector(lineColorChanged))
-        stack.addArrangedSubview(labeledRow("Color de línea", control: lineColorWell))
+        stack.addArrangedSubview(labeledRow(L("settings.lineColor"), control: lineColorWell))
         setupColorWell(startColorWell, action: #selector(startColorChanged))
-        stack.addArrangedSubview(labeledRow("Degradado inicio", control: startColorWell))
+        stack.addArrangedSubview(labeledRow(L("settings.gradientStart"), control: startColorWell))
         setupColorWell(endColorWell, action: #selector(endColorChanged))
-        stack.addArrangedSubview(labeledRow("Degradado fin", control: endColorWell))
+        stack.addArrangedSubview(labeledRow(L("settings.gradientEnd"), control: endColorWell))
         setupColorWell(highlightColorWell, action: #selector(highlightColorChanged))
-        stack.addArrangedSubview(labeledRow("Color de selección", control: highlightColorWell))
+        stack.addArrangedSubview(labeledRow(L("settings.highlightColor"), control: highlightColorWell))
 
-        stack.addArrangedSubview(checkbox("Mostrar números de celda", action: #selector(cellNumbersChanged), tag: 1))
-        stack.addArrangedSubview(checkbox("Excluir barra de menús y Dock", action: #selector(visibleFrameChanged), tag: 2))
-        stack.addArrangedSubview(checkbox("Redimensionar en vivo (desactívalo si notas lag en apps gráficas)", action: #selector(liveResizeChanged), tag: 10))
+        stack.addArrangedSubview(checkbox(L("settings.showCellNumbers"), action: #selector(cellNumbersChanged), tag: 1))
+        stack.addArrangedSubview(checkbox(L("settings.excludeMenuDock"), action: #selector(visibleFrameChanged), tag: 2))
+        stack.addArrangedSubview(checkbox(L("settings.liveResize"), action: #selector(liveResizeChanged), tag: 10))
 
-        stack.addArrangedSubview(section("Acercar a bordes"))
-        stack.addArrangedSubview(checkbox("Redimensionar al arrastrar a un borde", action: #selector(edgeSnapChanged), tag: 3))
+        stack.addArrangedSubview(section(L("settings.section.snap")))
+        stack.addArrangedSubview(checkbox(L("settings.snap.enable"), action: #selector(edgeSnapChanged), tag: 3))
         configureSlider(thresholdSlider, min: 5, max: 60, action: #selector(thresholdChanged))
-        stack.addArrangedSubview(labeledRow("Sensibilidad de borde (px)", control: thresholdSlider))
-        stack.addArrangedSubview(checkbox("Esquinas → cuartos de pantalla", action: #selector(cornersChanged), tag: 9))
+        stack.addArrangedSubview(labeledRow(L("settings.snap.threshold"), control: thresholdSlider))
+        stack.addArrangedSubview(checkbox(L("settings.snap.corners"), action: #selector(cornersChanged), tag: 9))
         centerEdgePopup.addItems(withTitles: CenterEdge.allCases.map { $0.displayName })
         centerEdgePopup.target = self; centerEdgePopup.action = #selector(centerEdgeChanged)
-        stack.addArrangedSubview(labeledRow("Centrar con el borde", control: centerEdgePopup))
+        stack.addArrangedSubview(labeledRow(L("settings.centerEdge"), control: centerEdgePopup))
 
-        stack.addArrangedSubview(section("Gestos de ratón"))
-        stack.addArrangedSubview(checkbox("Habilitar gestos de ratón", action: #selector(mouseTriggerChanged), tag: 4))
-        stack.addArrangedSubview(checkbox("Clic izquierdo + ⌥ Opción", action: #selector(triggerLeftOptionChanged), tag: 7))
-        stack.addArrangedSubview(checkbox("Clic izquierdo + clic derecho", action: #selector(triggerLeftRightChanged), tag: 8))
+        stack.addArrangedSubview(section(L("settings.section.mouse")))
+        stack.addArrangedSubview(checkbox(L("settings.mouse.enable"), action: #selector(mouseTriggerChanged), tag: 4))
+        stack.addArrangedSubview(checkbox(L("settings.mouse.leftOption"), action: #selector(triggerLeftOptionChanged), tag: 7))
+        stack.addArrangedSubview(checkbox(L("settings.mouse.leftRight"), action: #selector(triggerLeftRightChanged), tag: 8))
 
-        stack.addArrangedSubview(section("Atajo de teclado"))
-        stack.addArrangedSubview(checkbox("Habilitar atajo global", action: #selector(hotkeyEnabledChanged), tag: 5))
+        stack.addArrangedSubview(section(L("settings.section.hotkey")))
+        stack.addArrangedSubview(checkbox(L("settings.hotkey.enable"), action: #selector(hotkeyEnabledChanged), tag: 5))
         hotkeyRecorder.onRecord = { [weak self] code, mods in
             self?.settings.hotkeyKeyCode = code
             self?.settings.hotkeyModifiers = mods
         }
-        stack.addArrangedSubview(labeledRow("Combinación", control: hotkeyRecorder))
+        stack.addArrangedSubview(labeledRow(L("settings.hotkey.combo"), control: hotkeyRecorder))
 
-        stack.addArrangedSubview(section("Sistema"))
-        stack.addArrangedSubview(checkbox("Arrancar al iniciar sesión", action: #selector(loginItemChanged), tag: 6))
+        stack.addArrangedSubview(section(L("settings.section.system")))
+        stack.addArrangedSubview(checkbox(L("settings.system.loginItem"), action: #selector(loginItemChanged), tag: 6))
 
         let scroll = NSScrollView()
         scroll.hasVerticalScroller = true
@@ -140,7 +140,8 @@ final class SettingsWindowController: NSWindowController {
 
     private func labeledRow(_ title: String, control: NSView) -> NSView {
         let label = NSTextField(labelWithString: title)
-        label.alignment = .right
+        // Hug the control: right in LTR, left when the UI is mirrored (e.g. Arabic).
+        label.alignment = NSApp.userInterfaceLayoutDirection == .rightToLeft ? .left : .right
         label.widthAnchor.constraint(equalToConstant: 170).isActive = true
         control.translatesAutoresizingMaskIntoConstraints = false
         control.setContentHuggingPriority(.defaultLow, for: .horizontal)

@@ -4,12 +4,24 @@
 <dict>
 	<key>CFBundleDisplayName</key>
 	<string>macGrid</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>es</string>
 	<key>CFBundleExecutable</key>
 	<string>macGrid</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.mosaico.macGrid</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>es</string>
+		<string>en</string>
+		<string>fr</string>
+		<string>de</string>
+		<string>zh-Hans</string>
+		<string>ja</string>
+		<string>ar</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>macGrid</string>
 	<key>CFBundlePackageType</key>

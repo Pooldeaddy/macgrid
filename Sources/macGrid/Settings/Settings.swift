@@ -8,8 +8,8 @@ enum CenterEdge: Int, CaseIterable {
 
     var displayName: String {
         switch self {
-        case .bottom: return "Inferior"
-        case .top: return "Superior"
+        case .bottom: return L("centerEdge.bottom")
+        case .top: return L("centerEdge.top")
         }
     }
 }

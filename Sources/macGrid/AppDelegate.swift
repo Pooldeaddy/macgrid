@@ -47,15 +47,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func promptForAccessibility() {
         AccessibilityManager.requestPermission()
         let alert = NSAlert()
-        alert.messageText = "macGrid necesita permiso de Accesibilidad"
-        alert.informativeText = """
-        Para poder mover y redimensionar las ventanas de otras aplicaciones, \
-        concede acceso a macGrid en Ajustes del Sistema › Privacidad y seguridad › Accesibilidad.
-
-        macGrid empezará a funcionar automáticamente en cuanto lo concedas.
-        """
-        alert.addButton(withTitle: "Abrir Ajustes")
-        alert.addButton(withTitle: "Más tarde")
+        alert.messageText = L("alert.accessibility.title")
+        alert.informativeText = L("alert.accessibility.body")
+        alert.addButton(withTitle: L("alert.accessibility.open"))
+        alert.addButton(withTitle: L("common.later"))
         NSApp.activate(ignoringOtherApps: true)
         if alert.runModal() == .alertFirstButtonReturn,
            let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
@@ -127,21 +122,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func notifyBlocked(_ reason: String) {
         let alert = NSAlert()
-        alert.messageText = "macGrid: licencia no válida"
+        alert.messageText = L("alert.invalidLicense.title")
         alert.informativeText = reason
-        alert.addButton(withTitle: "Introducir licencia…")
-        alert.addButton(withTitle: "Más tarde")
+        alert.addButton(withTitle: L("alert.enterLicense"))
+        alert.addButton(withTitle: L("common.later"))
         NSApp.activate(ignoringOtherApps: true)
         if alert.runModal() == .alertFirstButtonReturn { openLicense() }
     }
 
     private func notifyTrialExpired() {
         let alert = NSAlert()
-        alert.messageText = "La prueba de macGrid ha caducado"
-        alert.informativeText = "Activa una licencia para seguir usando los gestos de rejilla y el ajuste a bordes."
-        alert.addButton(withTitle: "Comprar macGrid…")
-        alert.addButton(withTitle: "Introducir licencia…")
-        alert.addButton(withTitle: "Más tarde")
+        alert.messageText = L("alert.trialExpired.title")
+        alert.informativeText = L("alert.trialExpired.body")
+        alert.addButton(withTitle: L("common.buy"))
+        alert.addButton(withTitle: L("alert.enterLicense"))
+        alert.addButton(withTitle: L("common.later"))
         NSApp.activate(ignoringOtherApps: true)
         switch alert.runModal() {
         case .alertFirstButtonReturn:

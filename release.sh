@@ -43,6 +43,10 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/$APP_NAME"
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+# Localized resources (<lang>.lproj). Must be inside the bundle *before* signing.
+for lproj in "$ROOT"/Resources/*.lproj; do
+    [ -d "$lproj" ] && cp -R "$lproj" "$APP/Contents/Resources/"
+done
 lipo -info "$APP/Contents/MacOS/$APP_NAME"
 
 echo "▶ 3/6  Sign with Developer ID + Hardened Runtime"

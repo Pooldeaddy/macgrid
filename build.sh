@@ -30,6 +30,12 @@ if [ -f "$ROOT/Resources/AppIcon.icns" ]; then
     cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 fi
 
+# Copy localized resources (<lang>.lproj with Localizable.strings/.stringsdict).
+# macOS reads these from the bundle; the language is chosen from user prefs.
+for lproj in "$ROOT"/Resources/*.lproj; do
+    [ -d "$lproj" ] && cp -R "$lproj" "$APP/Contents/Resources/"
+done
+
 # Ad-hoc code signature so the Accessibility (TCC) permission can be granted.
 # NOTE: ad-hoc signatures change on each rebuild, so macOS may ask to re-grant
 # Accessibility after rebuilding. For a stable identity, sign with a self-signed

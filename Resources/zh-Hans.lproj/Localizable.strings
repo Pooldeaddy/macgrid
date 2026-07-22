@@ -1,0 +1,94 @@
+/* Common */
+"common.buy" = "购买 macGrid…";
+"common.later" = "稍后";
+"common.apply" = "应用";
+"common.cancel" = "取消";
+
+/* Menu bar */
+"menu.license" = "许可证…";
+"menu.enabled" = "已启用";
+"menu.grantAccessibility" = "授予辅助功能权限…";
+"menu.accessibilityGranted" = "已授予辅助功能权限 ✓";
+"menu.grid.size" = "网格大小";
+"menu.grid.custom" = "自定义…";
+"menu.loginItem" = "登录时启动";
+"menu.settings" = "设置…";
+"menu.quit" = "退出 macGrid";
+
+/* License status (menu) */
+"license.menu.active" = "许可证有效 — %@";
+"license.menu.expired" = "试用已到期";
+"license.menu.blocked" = "许可证已被阻止";
+
+/* Custom grid dialog */
+"grid.custom.title" = "自定义网格大小";
+"grid.custom.message" = "输入列数和行数（1–64）。";
+"grid.custom.columns" = "列";
+"grid.custom.rows" = "行";
+
+/* Accessibility alert */
+"alert.accessibility.title" = "macGrid 需要辅助功能权限";
+"alert.accessibility.body" = "要移动和调整其他 App 的窗口，请在“系统设置 › 隐私与安全性 › 辅助功能”中授予 macGrid 访问权限。\n\n授予后 macGrid 会自动开始工作。";
+"alert.accessibility.open" = "打开设置";
+
+/* License alerts */
+"alert.invalidLicense.title" = "macGrid：许可证无效";
+"alert.enterLicense" = "输入许可证…";
+"alert.trialExpired.title" = "您的 macGrid 试用已到期";
+"alert.trialExpired.body" = "激活许可证以继续使用网格手势和边缘吸附。";
+
+/* Settings window */
+"settings.window.title" = "macGrid 设置";
+"settings.section.grid" = "网格";
+"settings.section.appearance" = "外观";
+"settings.section.snap" = "边缘吸附";
+"settings.section.mouse" = "鼠标手势";
+"settings.section.hotkey" = "键盘快捷键";
+"settings.section.system" = "系统";
+"settings.columns" = "列数";
+"settings.rows" = "行数";
+"settings.gutter" = "间距（px）";
+"settings.margin" = "外边距（px）";
+"settings.opacity" = "背景不透明度";
+"settings.lineColor" = "线条颜色";
+"settings.gradientStart" = "渐变起始";
+"settings.gradientEnd" = "渐变结束";
+"settings.highlightColor" = "选择颜色";
+"settings.showCellNumbers" = "显示单元格编号";
+"settings.excludeMenuDock" = "排除菜单栏和程序坞";
+"settings.liveResize" = "实时调整大小（若图形 App 出现卡顿请关闭）";
+"settings.snap.enable" = "拖到边缘时调整大小";
+"settings.snap.threshold" = "边缘灵敏度（px）";
+"settings.snap.corners" = "角落 → 四分之一屏幕";
+"settings.centerEdge" = "用边缘居中";
+"settings.mouse.enable" = "启用鼠标手势";
+"settings.mouse.leftOption" = "左键 + ⌥ Option";
+"settings.mouse.leftRight" = "左键 + 右键";
+"settings.hotkey.enable" = "启用全局快捷键";
+"settings.hotkey.combo" = "组合键";
+"settings.system.loginItem" = "登录时启动";
+
+/* Center edge */
+"centerEdge.bottom" = "底部";
+"centerEdge.top" = "顶部";
+
+/* Hotkey recorder */
+"hotkey.recording" = "请按下组合键…";
+
+/* License window */
+"license.window.title" = "macGrid 许可证";
+"license.window.hint" = "在此粘贴您的许可证密钥并点按“激活”。购买后会通过电子邮件发送给您。";
+"license.window.activate" = "激活";
+"license.window.remove" = "移除许可证";
+"license.window.active" = "✓ 许可证有效 — %@";
+"license.window.expired" = "试用已到期 — 激活许可证以继续使用 macGrid";
+"license.result.verifying" = "正在验证…";
+"license.result.success" = "许可证已激活！谢谢。";
+"license.result.invalidKey" = "密钥无效。请确认您完整复制了密钥。";
+"license.result.revoked" = "此许可证已被吊销。";
+"license.result.deviceLimit" = "已达到设备上限（%d/%d）。请从您的账户中停用一台以继续。";
+"license.result.notFound" = "未找到许可证。";
+"license.result.network" = "无法连接服务器。请检查网络后重试。";
+"license.result.removed" = "许可证已移除（返回试用模式）。";
+"license.blocked.deauthorized" = "此设备已不再获得授权。请重新激活。";
+"license.blocked.invalid" = "此许可证在此设备上无效。";

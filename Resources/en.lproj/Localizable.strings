@@ -1,0 +1,94 @@
+/* Common */
+"common.buy" = "Buy macGrid…";
+"common.later" = "Later";
+"common.apply" = "Apply";
+"common.cancel" = "Cancel";
+
+/* Menu bar */
+"menu.license" = "License…";
+"menu.enabled" = "Enabled";
+"menu.grantAccessibility" = "Grant Accessibility permission…";
+"menu.accessibilityGranted" = "Accessibility permission granted ✓";
+"menu.grid.size" = "Grid size";
+"menu.grid.custom" = "Custom…";
+"menu.loginItem" = "Launch at login";
+"menu.settings" = "Settings…";
+"menu.quit" = "Quit macGrid";
+
+/* License status (menu) */
+"license.menu.active" = "License active — %@";
+"license.menu.expired" = "Trial expired";
+"license.menu.blocked" = "License blocked";
+
+/* Custom grid dialog */
+"grid.custom.title" = "Custom grid size";
+"grid.custom.message" = "Enter the number of columns and rows (1–64).";
+"grid.custom.columns" = "Columns";
+"grid.custom.rows" = "Rows";
+
+/* Accessibility alert */
+"alert.accessibility.title" = "macGrid needs Accessibility permission";
+"alert.accessibility.body" = "To move and resize other apps’ windows, grant macGrid access in System Settings › Privacy & Security › Accessibility.\n\nmacGrid will start working automatically as soon as you grant it.";
+"alert.accessibility.open" = "Open Settings";
+
+/* License alerts */
+"alert.invalidLicense.title" = "macGrid: invalid license";
+"alert.enterLicense" = "Enter license…";
+"alert.trialExpired.title" = "Your macGrid trial has expired";
+"alert.trialExpired.body" = "Activate a license to keep using grid gestures and edge snapping.";
+
+/* Settings window */
+"settings.window.title" = "macGrid Settings";
+"settings.section.grid" = "Grid";
+"settings.section.appearance" = "Appearance";
+"settings.section.snap" = "Edge snapping";
+"settings.section.mouse" = "Mouse gestures";
+"settings.section.hotkey" = "Keyboard shortcut";
+"settings.section.system" = "System";
+"settings.columns" = "Columns";
+"settings.rows" = "Rows";
+"settings.gutter" = "Spacing (px)";
+"settings.margin" = "Outer margin (px)";
+"settings.opacity" = "Background opacity";
+"settings.lineColor" = "Line color";
+"settings.gradientStart" = "Gradient start";
+"settings.gradientEnd" = "Gradient end";
+"settings.highlightColor" = "Selection color";
+"settings.showCellNumbers" = "Show cell numbers";
+"settings.excludeMenuDock" = "Exclude menu bar and Dock";
+"settings.liveResize" = "Live resize (turn off if you notice lag in graphics apps)";
+"settings.snap.enable" = "Resize when dragging to an edge";
+"settings.snap.threshold" = "Edge sensitivity (px)";
+"settings.snap.corners" = "Corners → screen quarters";
+"settings.centerEdge" = "Center with edge";
+"settings.mouse.enable" = "Enable mouse gestures";
+"settings.mouse.leftOption" = "Left click + ⌥ Option";
+"settings.mouse.leftRight" = "Left click + right click";
+"settings.hotkey.enable" = "Enable global shortcut";
+"settings.hotkey.combo" = "Combination";
+"settings.system.loginItem" = "Launch at login";
+
+/* Center edge */
+"centerEdge.bottom" = "Bottom";
+"centerEdge.top" = "Top";
+
+/* Hotkey recorder */
+"hotkey.recording" = "Press a combination…";
+
+/* License window */
+"license.window.title" = "macGrid License";
+"license.window.hint" = "Paste your license key here and click Activate. Your purchase is emailed to you.";
+"license.window.activate" = "Activate";
+"license.window.remove" = "Remove license";
+"license.window.active" = "✓ License active — %@";
+"license.window.expired" = "Trial expired — activate a license to keep using macGrid";
+"license.result.verifying" = "Verifying…";
+"license.result.success" = "License activated! Thank you.";
+"license.result.invalidKey" = "The key is not valid. Make sure you copied it in full.";
+"license.result.revoked" = "This license has been revoked.";
+"license.result.deviceLimit" = "Device limit reached (%d/%d). Deactivate one from your account to continue.";
+"license.result.notFound" = "License not found.";
+"license.result.network" = "Couldn’t reach the server. Check your connection and try again.";
+"license.result.removed" = "License removed (back to trial mode).";
+"license.blocked.deauthorized" = "This device is no longer authorized. Activate it again.";
+"license.blocked.invalid" = "This license is not valid on this device.";

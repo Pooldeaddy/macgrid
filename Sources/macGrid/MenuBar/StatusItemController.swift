@@ -32,12 +32,12 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         licenseStatus.isEnabled = false
         licenseStatus.tag = 110
         menu.addItem(licenseStatus)
-        menu.addItem(item("Comprar macGrid…", #selector(buy), tag: 111))
-        menu.addItem(item("Licencia…", #selector(openLicense)))
+        menu.addItem(item(L("common.buy"), #selector(buy), tag: 111))
+        menu.addItem(item(L("menu.license"), #selector(openLicense)))
         menu.addItem(.separator())
 
-        menu.addItem(item("Activado", #selector(toggleEnabled), tag: 100))
-        menu.addItem(item("Conceder permiso de Accesibilidad…", #selector(openAccessibility), tag: 101))
+        menu.addItem(item(L("menu.enabled"), #selector(toggleEnabled), tag: 100))
+        menu.addItem(item(L("menu.grantAccessibility"), #selector(openAccessibility), tag: 101))
         menu.addItem(.separator())
 
         let gridMenu = NSMenu()
@@ -49,17 +49,17 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             gridMenu.addItem(mi)
         }
         gridMenu.addItem(.separator())
-        let custom = NSMenuItem(title: "Personalizado…", action: #selector(promptCustomGridSize), keyEquivalent: "")
+        let custom = NSMenuItem(title: L("menu.grid.custom"), action: #selector(promptCustomGridSize), keyEquivalent: "")
         custom.target = self
         gridMenu.addItem(custom)
-        let gridItem = NSMenuItem(title: "Tamaño de rejilla", action: nil, keyEquivalent: "")
+        let gridItem = NSMenuItem(title: L("menu.grid.size"), action: nil, keyEquivalent: "")
         gridItem.submenu = gridMenu
         menu.addItem(gridItem)
 
-        menu.addItem(item("Arrancar al iniciar sesión", #selector(toggleLoginItem), tag: 102))
-        menu.addItem(item("Ajustes…", #selector(openSettings), keyEquivalent: ","))
+        menu.addItem(item(L("menu.loginItem"), #selector(toggleLoginItem), tag: 102))
+        menu.addItem(item(L("menu.settings"), #selector(openSettings), keyEquivalent: ","))
         menu.addItem(.separator())
-        menu.addItem(item("Salir de macGrid", #selector(quit), keyEquivalent: "q"))
+        menu.addItem(item(L("menu.quit"), #selector(quit), keyEquivalent: "q"))
         return menu
     }
 
@@ -80,13 +80,13 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         if let statusItem = menu.item(withTag: 110) {
             switch LicenseManager.shared.status {
             case .licensed(let name):
-                statusItem.title = "Licencia activa — \(name)"
+                statusItem.title = Lf("license.menu.active", name)
             case .trial(let days):
-                statusItem.title = "Prueba: \(days) día(s) restantes"
+                statusItem.title = Lplural("license.menu.trial", days)
             case .expired:
-                statusItem.title = "Prueba caducada"
+                statusItem.title = L("license.menu.expired")
             case .blocked:
-                statusItem.title = "Licencia bloqueada"
+                statusItem.title = L("license.menu.blocked")
             }
         }
         if case .licensed = LicenseManager.shared.status {
@@ -96,7 +96,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
 
         // Tick the preset matching the current grid size (if any).
-        if let gridSubmenu = menu.items.first(where: { $0.title == "Tamaño de rejilla" })?.submenu {
+        if let gridSubmenu = menu.items.first(where: { $0.title == L("menu.grid.size") })?.submenu {
             for mi in gridSubmenu.items where mi.tag == 200 {
                 let pair = mi.representedObject as? [Int]
                 mi.state = (pair == [settings.columns, settings.rows]) ? .on : .off
@@ -105,10 +105,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
         if let perm = menu.item(withTag: 101) {
             if AccessibilityManager.isTrusted {
-                perm.title = "Permiso de Accesibilidad concedido ✓"
+                perm.title = L("menu.accessibilityGranted")
                 perm.isEnabled = false
             } else {
-                perm.title = "Conceder permiso de Accesibilidad…"
+                perm.title = L("menu.grantAccessibility")
                 perm.isEnabled = true
             }
         }
@@ -147,15 +147,15 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     @objc private func promptCustomGridSize() {
         let alert = NSAlert()
-        alert.messageText = "Tamaño de rejilla personalizado"
-        alert.informativeText = "Introduce el número de columnas y filas (1–64)."
+        alert.messageText = L("grid.custom.title")
+        alert.informativeText = L("grid.custom.message")
 
         let accessory = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 56))
-        let colLabel = NSTextField(labelWithString: "Columnas")
+        let colLabel = NSTextField(labelWithString: L("grid.custom.columns"))
         colLabel.frame = NSRect(x: 0, y: 34, width: 120, height: 16)
         let colField = NSTextField(frame: NSRect(x: 0, y: 6, width: 120, height: 24))
         colField.stringValue = "\(settings.columns)"
-        let rowLabel = NSTextField(labelWithString: "Filas")
+        let rowLabel = NSTextField(labelWithString: L("grid.custom.rows"))
         rowLabel.frame = NSRect(x: 140, y: 34, width: 120, height: 16)
         let rowField = NSTextField(frame: NSRect(x: 140, y: 6, width: 120, height: 24))
         rowField.stringValue = "\(settings.rows)"
@@ -165,8 +165,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         accessory.addSubview(rowField)
         alert.accessoryView = accessory
 
-        alert.addButton(withTitle: "Aplicar")
-        alert.addButton(withTitle: "Cancelar")
+        alert.addButton(withTitle: L("common.apply"))
+        alert.addButton(withTitle: L("common.cancel"))
         NSApp.activate(ignoringOtherApps: true)
         alert.window.initialFirstResponder = colField
 

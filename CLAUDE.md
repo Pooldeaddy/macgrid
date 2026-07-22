@@ -60,8 +60,21 @@ coords locales del overlay; las ventanas se posicionan en Quartz.
 Next.js + Postgres. Firma claves compatibles 1:1 con la app. Endpoints: `/api/contact`,
 `/api/validate` (activar/check), `/api/admin/*` (Basic Auth). Ver su propio README.
 
+## Idiomas (i18n)
+- App **localizada** en: es (base), en, fr, de, zh-Hans, ja, ar. Sigue el idioma del sistema
+  automáticamente (sin selector en la app).
+- Cadenas en `Resources/<lang>.lproj/Localizable.strings` (+ `.stringsdict` para el plural de
+  "días restantes", necesario p. ej. en árabe). `Info.plist` declara `CFBundleLocalizations`.
+- En código usa los helpers de `Sources/macGrid/Localization.swift`: `L("clave")`,
+  `Lf("clave", args…)` (formato con `%@`/`%d`), `Lplural("clave", n)` (plural stringsdict).
+  **Nunca** dejes texto de UI hardcodeado: añade la clave a los 7 `.strings`.
+- `build.sh` copia los `*.lproj` al bundle. `swift build` los ignora (están fuera de `Sources/`);
+  al correr el binario pelado sin bundle verás las claves crudas — usa siempre `dist/macGrid.app`.
+- Razones de bloqueo de licencia: se guarda un **código** en UserDefaults y se traduce al mostrar
+  (ver `LicenseManager.localizedBlockReason()`), no la cadena ya traducida.
+
 ## Convenciones
-- Texto de UI en **español**; comentarios de código concisos en inglés (como el existente).
+- UI **localizada** vía `L()` (ver i18n); comentarios de código concisos en inglés (como el existente).
 - Commits: mensaje claro en español + línea `Co-Authored-By: Claude ...`.
 - Nunca commitear: `dist/`, `.build/`, claves privadas.
 
