@@ -6,7 +6,21 @@ import ApplicationServices
 /// coordinates (top-left origin), which is what AX expects.
 enum AccessibilityManager {
 
-    private static let systemWide = AXUIElementCreateSystemWide()
+    /// Upper bound for any single AX request. AX calls are synchronous IPC to
+    /// the target app; some of them run on the event-tap (main) thread (window
+    /// hit-testing, frame reads). Without a bound, a slow or unresponsive app —
+    /// e.g. System Settings mid TCC-grant — stalls that thread and, because our
+    /// event tap is active, freezes all mouse and keyboard input. This caps the
+    /// wait so the tap thread always keeps flowing.
+    private static let messagingTimeout: Float = 0.25
+
+    private static let systemWide: AXUIElement = {
+        let element = AXUIElementCreateSystemWide()
+        // Setting the timeout on the system-wide object makes it the process
+        // default for AX objects that don't override it.
+        AXUIElementSetMessagingTimeout(element, messagingTimeout)
+        return element
+    }()
 
     // MARK: - Permission
 
@@ -34,18 +48,24 @@ enum AccessibilityManager {
                                                    Float(point.y),
                                                    &element)
         guard err == .success, let element else { return nil }
-        return enclosingWindow(of: element)
+        AXUIElementSetMessagingTimeout(element, messagingTimeout)
+        guard let window = enclosingWindow(of: element) else { return nil }
+        AXUIElementSetMessagingTimeout(window, messagingTimeout)
+        return window
     }
 
     /// The focused window of the frontmost application.
     static func focusedWindow() -> AXUIElement? {
         guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return nil }
         let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, messagingTimeout)
         var value: CFTypeRef?
         let err = AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value)
         guard err == .success, let value else { return nil }
         // CFTypeRef bridged from an AXUIElement.
-        return (value as! AXUIElement)
+        let window = (value as! AXUIElement)
+        AXUIElementSetMessagingTimeout(window, messagingTimeout)
+        return window
     }
 
     /// Walks up from an arbitrary element to its enclosing window element.
