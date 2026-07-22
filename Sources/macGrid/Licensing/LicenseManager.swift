@@ -24,14 +24,14 @@ final class LicenseManager {
     /// Replace with YOUR production public key before selling — regenerate a
     /// key pair with `swift tools/GenerateKeys.swift` and keep the private key
     /// secret.
-    private let publicKeyBase64 = "58OKsT0TeZJJj8slKG2hgj1R5zSzQswkkTBE1vDHpnc="
+    private let publicKeyBase64 = "OOOG+aX49MxAC+4kjWzE65p+e+zhvRua4/rS6FNCmoI="
 
     /// Where users buy a license. Replace with your real store URL.
-    static let storeURL = URL(string: "https://TU-TIENDA.example.com/macgrid")!
+    static let storeURL = URL(string: "https://macgrid.codingvibe.es/#comprar")!
 
     /// Base URL of your licensing API (online activation). While it still holds
     /// the placeholder host, the app runs in offline-only mode (signature only).
-    static let apiBaseURL = "https://TU-TIENDA.example.com"
+    static let apiBaseURL = "https://macgrid.codingvibe.es"
     var onlineEnabled: Bool { !LicenseManager.apiBaseURL.contains("TU-") }
 
     let trialDays = 14
