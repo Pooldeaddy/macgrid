@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "macGrid",
     platforms: [
-        .macOS(.v13)
+        .macOS(.v11)
     ],
     targets: [
         .executableTarget(

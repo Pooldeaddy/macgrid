@@ -7,7 +7,15 @@ enum DeviceIdentity {
     /// The hardware platform UUID (stable across reinstalls); falls back to a
     /// stored random UUID if it can't be read.
     static var id: String {
-        let service = IOServiceGetMatchingService(kIOMainPortDefault,
+        // `kIOMainPortDefault` is macOS 12+; older systems use the (now
+        // deprecated) `kIOMasterPortDefault`. Both are the null port.
+        let mainPort: mach_port_t
+        if #available(macOS 12.0, *) {
+            mainPort = kIOMainPortDefault
+        } else {
+            mainPort = kIOMasterPortDefault
+        }
+        let service = IOServiceGetMatchingService(mainPort,
                                                   IOServiceMatching("IOPlatformExpertDevice"))
         if service != 0 {
             defer { IOObjectRelease(service) }
