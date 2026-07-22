@@ -75,6 +75,14 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         _ = mouseTap.start()
     }
 
+    /// Tears the engine down (used when Accessibility permission is revoked at
+    /// runtime, so we stop intercepting input entirely).
+    func stop() {
+        hotkey.unregister()
+        mouseTap.stop()
+        overlay.refresh()
+    }
+
     // MARK: - Keyboard mode
 
     private func toggleKeyboardSession() {

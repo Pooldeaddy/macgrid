@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 
 /// Physical mouse button reported by the tap.
 enum TapMouseButton {
@@ -100,10 +101,21 @@ final class MouseTapController {
         runLoopSource = nil
     }
 
-    /// Re-enable after macOS disables the tap (timeout / user input storm).
+    /// Re-enable after macOS disables the tap (timeout / user input storm) —
+    /// but only while we still hold Accessibility permission. If the permission
+    /// was revoked at runtime, re-arming would put an unusable active tap back
+    /// into the global input path: every system event would then stall on the
+    /// tap's ~1s timeout, freezing all input. In that case we tear the tap down
+    /// instead; the app re-creates it when the permission is granted again.
     private func reEnableIfNeeded(_ type: CGEventType) {
-        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput, let tap = eventTap {
+        guard type == .tapDisabledByTimeout || type == .tapDisabledByUserInput,
+              let tap = eventTap else { return }
+        if AXIsProcessTrusted() {
             CGEvent.tapEnable(tap: tap, enable: true)
+        } else {
+            // Defer teardown so we don't release the CFMachPort from inside its
+            // own callback.
+            DispatchQueue.main.async { [weak self] in self?.stop() }
         }
     }
 

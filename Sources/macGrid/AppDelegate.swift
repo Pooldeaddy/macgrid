@@ -32,8 +32,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             startEngine()
         } else {
             promptForAccessibility()
-            waitForPermission()
         }
+        startPermissionMonitor()
     }
 
     // MARK: - Engine start / permission
@@ -63,15 +63,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Poll until Accessibility is granted, then start the engine.
-    private func waitForPermission() {
-        permissionTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] timer in
-            guard let self else { timer.invalidate(); return }
-            if AccessibilityManager.isTrusted {
-                timer.invalidate()
-                self.permissionTimer = nil
-                self.startEngine()
-            }
+    private func stopEngine() {
+        guard tapStarted else { return }
+        tapStarted = false
+        session.stop()
+    }
+
+    /// Watches for Accessibility permission being granted or revoked *while the
+    /// app is running*, and starts/stops the engine to match. This is what keeps
+    /// a revoked permission from leaving an active event tap stuck in the input
+    /// path (which would freeze all input).
+    private func startPermissionMonitor() {
+        // Fast path: the AX subsystem posts this when trust changes.
+        DistributedNotificationCenter.default().addObserver(
+            self,
+            selector: #selector(permissionMaybeChanged),
+            name: NSNotification.Name("com.apple.accessibility.api"),
+            object: nil)
+        // Fallback: reconcile periodically in case the notification is missed
+        // (it is undocumented and not guaranteed on every macOS version).
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            self?.syncPermissionState()
+        }
+    }
+
+    @objc private func permissionMaybeChanged() {
+        // Trust state is updated slightly after the notification fires; re-check
+        // on the next run-loop pass.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            self?.syncPermissionState()
+        }
+    }
+
+    /// Reconciles engine state with the current permission.
+    private func syncPermissionState() {
+        let trusted = AccessibilityManager.isTrusted
+        if trusted && !tapStarted {
+            startEngine()
+        } else if !trusted && tapStarted {
+            stopEngine()
         }
     }
 
