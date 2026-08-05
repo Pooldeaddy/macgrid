@@ -10,9 +10,12 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
 ## 1. Firma y distribución del DMG
 - ⛔ **Developer ID + notarización.** Bloquea la distribución pública limpia **y** la fase 2 del
   auto-update.
-  - Estado actual: no hay certificado *Developer ID Application* en esta máquina. El DMG que
-    genera `build.sh` es **ad-hoc, solo arm64 y sin notarizar** → Gatekeeper avisa en otros Macs
-    y no corre en Intel. Sirve para pruebas internas, no para vender.
+  - Estado actual: no hay certificado *Developer ID Application* en esta máquina. El DMG sale
+    **ad-hoc y sin notarizar** → Gatekeeper lo bloquea en otros Macs (workaround manual:
+    `xattr -dr com.apple.quarantine /ruta/macGrid.app`). Sirve para pruebas, no para vender.
+  - ⚠️ **Arquitectura:** `./build.sh release` compila **solo la arch nativa** (arm64 aquí), y un
+    binario arm64 da **"no compatible"** en Macs Intel. Para repartir usa
+    `./build.sh release universal` (arm64 + x86_64, necesita Xcode) o `./release.sh`.
   - Requisitos (una vez): membresía Apple Developer (99 $/año), certificado *Developer ID
     Application* en el llavero, Xcode completo (build universal), credenciales de notarización:
     `xcrun notarytool store-credentials macGrid-notary --apple-id … --team-id … --password …`.

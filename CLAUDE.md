@@ -10,7 +10,9 @@ Web de ventas/licencias en repo aparte: `../macGrid-web` (Next.js + Postgres).
 
 ## Comandos (usar exactamente así)
 - **Compilar/chequear errores (rápido):** `DEVELOPER_DIR=/Library/Developer/CommandLineTools swift build -c debug`
-- **Construir el .app:** `./build.sh release` → `dist/macGrid.app` (firma ad-hoc)
+- **Construir el .app:** `./build.sh release` → `dist/macGrid.app` (firma ad-hoc, **solo arch nativa**)
+- **Construir universal (Intel + Apple Silicon):** `./build.sh release universal` (necesita Xcode).
+  Un `.app` solo-arm64 da **"no compatible"** en Macs Intel: para repartir, siempre universal.
 - **Relanzar para probar:** `pkill -x macGrid; open dist/macGrid.app`
 - **Regenerar icono:** `./tools/make-icon.sh` (edita `tools/GenerateIcon.swift`)
 - **Release firmado/notarizado:** `./release.sh` (requiere Developer ID + Xcode)
@@ -18,7 +20,7 @@ Web de ventas/licencias en repo aparte: `../macGrid-web` (Next.js + Postgres).
 ## Entorno / gotchas
 - Hay **Xcode completo con licencia aceptada**, pero para builds normales usa `DEVELOPER_DIR=CLT`
   (build.sh ya lo hace) para no depender de la licencia. El **build universal**
-  (`swift build --arch arm64 --arch x86_64`) SÍ necesita Xcode.
+  (`./build.sh release universal`) SÍ necesita Xcode y no usa el atajo de CLT.
 - **Firma ad-hoc** cambia cada build → macOS puede **re-pedir permiso de Accesibilidad** tras reconstruir.
 - App **LSUIElement** (sin icono en Dock). Necesita **permiso de Accesibilidad** (AXUIElement) para mover ventanas.
 - Swift tools 5.9, **language mode v5**. No usar API de PackageDescription 6.

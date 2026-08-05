@@ -3,21 +3,30 @@
 set -euo pipefail
 
 CONFIG="${1:-release}"          # release | debug
+ARCHMODE="${2:-native}"         # native | universal (universal needs full Xcode)
 APP_NAME="macGrid"
 BUNDLE_ID="com.mosaico.macGrid"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 BUILD_DIR="$ROOT/.build/$CONFIG"
 APP="$ROOT/dist/$APP_NAME.app"
 
-# Prefer the Command Line Tools toolchain when available and no DEVELOPER_DIR is
-# set, so the build doesn't hit the "agree to the Xcode license" gate. Override
-# by exporting DEVELOPER_DIR yourself before running this script.
-if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Library/Developer/CommandLineTools ]; then
-    export DEVELOPER_DIR=/Library/Developer/CommandLineTools
+if [ "$ARCHMODE" = "universal" ]; then
+    # arm64 + x86_64 in one binary, so it also runs on Intel Macs. This path
+    # goes through xcbuild, so it needs full Xcode (Command Line Tools alone
+    # cannot build multi-arch) with its licence accepted.
+    echo "▶ swift build -c $CONFIG --arch arm64 --arch x86_64"
+    swift build -c "$CONFIG" --arch arm64 --arch x86_64
+    BUILD_DIR="$(swift build -c "$CONFIG" --arch arm64 --arch x86_64 --show-bin-path)"
+else
+    # Prefer the Command Line Tools toolchain when available and no DEVELOPER_DIR is
+    # set, so the build doesn't hit the "agree to the Xcode license" gate. Override
+    # by exporting DEVELOPER_DIR yourself before running this script.
+    if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Library/Developer/CommandLineTools ]; then
+        export DEVELOPER_DIR=/Library/Developer/CommandLineTools
+    fi
+    echo "▶ swift build -c $CONFIG"
+    swift build -c "$CONFIG"
 fi
-
-echo "▶ swift build -c $CONFIG"
-swift build -c "$CONFIG"
 
 echo "▶ assembling $APP"
 rm -rf "$APP"
@@ -43,5 +52,5 @@ done
 echo "▶ codesign (ad-hoc)"
 codesign --force --deep --sign - --identifier "$BUNDLE_ID" "$APP"
 
-echo "✅ Built: $APP"
+echo "✅ Built: $APP  ($(lipo -archs "$APP/Contents/MacOS/$APP_NAME"))"
 echo "   Run:  open \"$APP\"    (or: \"$APP/Contents/MacOS/$APP_NAME\" for logs)"
