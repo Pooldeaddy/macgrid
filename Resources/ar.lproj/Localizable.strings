@@ -92,3 +92,15 @@
 "license.result.removed" = "تمت إزالة الترخيص (العودة إلى الوضع التجريبي).";
 "license.blocked.deauthorized" = "لم يعد هذا الجهاز مُصرَّحًا له. فعّله مرة أخرى.";
 "license.blocked.invalid" = "هذا الترخيص غير صالح على هذا الجهاز.";
+
+/* Updates */
+"common.ok" = "موافق";
+"menu.checkUpdates" = "التحقق من التحديثات…";
+"update.available.title" = "يتوفّر إصدار جديد";
+"update.available.body" = "الإصدار macGrid %@ متوفّر الآن (لديك %@).";
+"update.download" = "تنزيل…";
+"update.skip" = "تخطّي هذا الإصدار";
+"update.upToDate.title" = "أنت على أحدث إصدار";
+"update.upToDate.body" = "لديك بالفعل أحدث إصدار من macGrid (%@).";
+"update.error.title" = "تعذّر التحقق";
+"update.error.body" = "تعذّر الاتصال بخادم التحديثات. حاول مرة أخرى لاحقًا.";

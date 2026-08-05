@@ -23,8 +23,8 @@ final class LicenseManager {
     /// PUBLIC key (Ed25519, base64 of the 32-byte raw representation).
     /// Replace with YOUR production public key before selling — regenerate a
     /// key pair with `swift tools/GenerateKeys.swift` and keep the private key
-    /// secret.
-    private let publicKeyBase64 = "OOOG+aX49MxAC+4kjWzE65p+e+zhvRua4/rS6FNCmoI="
+    /// secret. Shared with `UpdateManager` to verify the update feed.
+    static let publicKeyBase64 = "OOOG+aX49MxAC+4kjWzE65p+e+zhvRua4/rS6FNCmoI="
 
     /// Where users buy a license. Replace with your real store URL.
     static let storeURL = URL(string: "https://macgrid.codingvibe.es/#comprar")!
@@ -291,7 +291,7 @@ final class LicenseManager {
         guard parts.count == 2,
               let payloadData = Data(base64URLEncoded: String(parts[0])),
               let signature = Data(base64URLEncoded: String(parts[1])),
-              let pubData = Data(base64Encoded: publicKeyBase64),
+              let pubData = Data(base64Encoded: Self.publicKeyBase64),
               let publicKey = try? Curve25519.Signing.PublicKey(rawRepresentation: pubData),
               publicKey.isValidSignature(signature, for: payloadData),
               let payload = try? JSONDecoder().decode(LicensePayload.self, from: payloadData),

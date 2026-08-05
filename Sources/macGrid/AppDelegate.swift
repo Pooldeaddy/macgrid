@@ -15,8 +15,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.onOpenSettings = { [weak self] in self?.openSettings() }
         statusItem.onToggleEnabled = { [weak self] in self?.session.reloadConfiguration() }
         statusItem.onOpenLicense = { [weak self] in self?.openLicense() }
+        statusItem.onCheckForUpdates = { [weak self] in self?.checkForUpdates(userInitiated: true) }
 
         LicenseManager.shared.revalidate() // re-check with the server (async, offline-safe)
+        UpdateManager.shared.checkInBackground { [weak self] info in self?.presentUpdate(info) }
         switch LicenseManager.shared.status {
         case .expired: notifyTrialExpired()
         case .blocked(let reason): notifyBlocked(reason)
@@ -118,6 +120,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             licenseWindow = LicenseWindowController()
         }
         licenseWindow?.showWindow()
+    }
+
+    // MARK: - Updates
+
+    private func checkForUpdates(userInitiated: Bool) {
+        UpdateManager.shared.check(userInitiated: userInitiated) { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .update(let info):
+                self.presentUpdate(info)
+            case .upToDate where userInitiated:
+                self.simpleAlert(L("update.upToDate.title"),
+                                 Lf("update.upToDate.body", self.currentVersionString))
+            case .error where userInitiated:
+                self.simpleAlert(L("update.error.title"), L("update.error.body"))
+            default:
+                break
+            }
+        }
+    }
+
+    private var currentVersionString: String { UpdateManager.shared.currentVersion }
+
+    private func presentUpdate(_ info: UpdateInfo) {
+        let alert = NSAlert()
+        alert.messageText = L("update.available.title")
+        var body = Lf("update.available.body", info.version, currentVersionString)
+        if let notes = info.notes, !notes.isEmpty { body += "\n\n" + notes }
+        alert.informativeText = body
+        alert.addButton(withTitle: L("update.download"))
+        alert.addButton(withTitle: L("update.skip"))
+        alert.addButton(withTitle: L("common.later"))
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            if let url = URL(string: info.url) { NSWorkspace.shared.open(url) }
+        case .alertSecondButtonReturn:
+            UpdateManager.shared.skip(info)
+        default:
+            break
+        }
+    }
+
+    private func simpleAlert(_ title: String, _ body: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = body
+        alert.addButton(withTitle: L("common.ok"))
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
     }
 
     private func notifyBlocked(_ reason: String) {

@@ -35,7 +35,8 @@ Sources/macGrid/
   Snap/                           SnapZone + SnapPreviewController (arrastre a bordes)
   MenuBar/                        StatusItem, SettingsWindow, KeyRecorder
   Licensing/                      LicenseManager (trial+Ed25519+online), DeviceIdentity, LicenseWindow
-  Autostart/                      LoginItem (SMAppService)
+  Updating/                       UpdateManager: feed firmado Ed25519 + aviso de nueva versión
+  Autostart/                      LoginItem (SMAppService en 13+, LaunchAgent per-user en 11–12)
 tools/                            Generadores de icono y de licencias
 ```
 
@@ -55,6 +56,25 @@ coords locales del overlay; las ventanas se posicionan en Quartz.
   `apiBaseURL` y `storeURL`. Mientras `apiBaseURL` contenga `TU-`, la app va en **modo offline**.
 - Emitir a mano: `./tools/issue-license.sh "Nombre" "email"`. Generar par: `swift tools/GenerateKeys.swift`.
   La privada vive en `tools/.license-private-key.txt` (**gitignored, NUNCA commitear**).
+
+## Versión mínima de macOS
+- Objetivo: **macOS 11 (Big Sur)**. Declarado en `Package.swift` (`.macOS(.v11)`) e
+  `Info.plist` (`LSMinimumSystemVersion` = 11.0). Solo dos APIs obligaban a 13/12 y tienen
+  fallback: `LoginItem` usa `SMAppService` en 13+ y un **LaunchAgent per-user**
+  (`~/Library/LaunchAgents`) en 11–12; `DeviceIdentity` usa `kIOMainPortDefault` (12+) con
+  fallback a `kIOMasterPortDefault` en 11. El resto (CryptoKit/Ed25519, event tap, SF Symbols)
+  ya era compatible con 11.
+
+## Actualizaciones — PENDIENTES de producción
+- `Updating/UpdateManager.swift`: descarga un **feed firmado** (mismo sobre Ed25519 que las
+  licencias: `base64url(json).base64url(firma)`, verificado con `LicenseManager.publicKeyBase64`),
+  compara versión y `minSystem`, y **avisa** de nueva versión (descarga manual del DMG). Throttle
+  24 h + comprobación manual desde el menú; "omitir versión" persistente.
+- Sustituir `UpdateManager.feedURL` (mientras contenga `TU-`, va desactivado, igual que la licencia).
+  Payload a firmar en la web: `{product,version,build,minSystem,url,sha256,notes?}`.
+- **Fase 2 (pendiente):** descarga automática + verificación `sha256` + auto-reemplazo + relanzado.
+  Requiere build **firmada con Developer ID y notarizada** (Gatekeeper bloquea reemplazar una app
+  ad-hoc en marcha). No implementar hasta tener esa firma.
 
 ## Web (repo aparte `../macGrid-web`)
 Next.js + Postgres. Firma claves compatibles 1:1 con la app. Endpoints: `/api/contact`,

@@ -92,3 +92,15 @@
 "license.result.removed" = "ライセンスを削除しました（試用モードに戻ります）。";
 "license.blocked.deauthorized" = "このデバイスは認証されていません。もう一度アクティベートしてください。";
 "license.blocked.invalid" = "このライセンスはこのデバイスでは無効です。";
+
+/* Updates */
+"common.ok" = "OK";
+"menu.checkUpdates" = "アップデートを確認…";
+"update.available.title" = "新しいバージョンがあります";
+"update.available.body" = "macGrid %@ が利用可能です（現在は %@）。";
+"update.download" = "ダウンロード…";
+"update.skip" = "このバージョンをスキップ";
+"update.upToDate.title" = "最新の状態です";
+"update.upToDate.body" = "すでに最新バージョンの macGrid（%@）を使用しています。";
+"update.error.title" = "確認できませんでした";
+"update.error.body" = "アップデートサーバに接続できませんでした。しばらくしてからもう一度お試しください。";

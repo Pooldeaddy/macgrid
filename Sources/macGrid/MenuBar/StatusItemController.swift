@@ -9,6 +9,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     var onOpenSettings: (() -> Void)?
     var onToggleEnabled: (() -> Void)?
     var onOpenLicense: (() -> Void)?
+    var onCheckForUpdates: (() -> Void)?
 
     override init() {
         super.init()
@@ -57,6 +58,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(gridItem)
 
         menu.addItem(item(L("menu.loginItem"), #selector(toggleLoginItem), tag: 102))
+        menu.addItem(item(L("menu.checkUpdates"), #selector(checkForUpdates)))
         menu.addItem(item(L("menu.settings"), #selector(openSettings), keyEquivalent: ","))
         menu.addItem(.separator())
         menu.addItem(item(L("menu.quit"), #selector(quit), keyEquivalent: "q"))
@@ -131,6 +133,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     @objc private func openLicense() {
         onOpenLicense?()
+    }
+
+    @objc private func checkForUpdates() {
+        onCheckForUpdates?()
     }
 
     @objc private func buy() {

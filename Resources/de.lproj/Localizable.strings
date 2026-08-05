@@ -92,3 +92,15 @@
 "license.result.removed" = "Lizenz entfernt (zurück im Testmodus).";
 "license.blocked.deauthorized" = "Dieses Gerät ist nicht mehr autorisiert. Aktiviere es erneut.";
 "license.blocked.invalid" = "Diese Lizenz ist auf diesem Gerät nicht gültig.";
+
+/* Updates */
+"common.ok" = "OK";
+"menu.checkUpdates" = "Nach Updates suchen…";
+"update.available.title" = "Eine neue Version ist verfügbar";
+"update.available.body" = "macGrid %@ ist jetzt verfügbar (du hast %@).";
+"update.download" = "Herunterladen…";
+"update.skip" = "Diese Version überspringen";
+"update.upToDate.title" = "Du bist auf dem neuesten Stand";
+"update.upToDate.body" = "Du hast bereits die neueste Version von macGrid (%@).";
+"update.error.title" = "Prüfung fehlgeschlagen";
+"update.error.body" = "Der Update-Server ist nicht erreichbar. Bitte versuche es später erneut.";
