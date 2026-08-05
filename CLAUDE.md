@@ -16,6 +16,9 @@ Web de ventas/licencias en repo aparte: `../macGrid-web` (Next.js + Postgres).
 - **Relanzar para probar:** `pkill -x macGrid; open dist/macGrid.app`
 - **Regenerar icono:** `./tools/make-icon.sh` (edita `tools/GenerateIcon.swift`)
 - **Release firmado/notarizado:** `./release.sh` (requiere Developer ID + Xcode)
+- **Publicar versión en la web:** `./tools/publish-release.sh "notas"` → compila universal,
+  empaqueta el DMG y lo sube como release **actual** (la sirve `/api/download` y la anuncia
+  `/api/appcast`). Necesita `MACGRID_ADMIN_USER` (y pide la contraseña si no está en el entorno).
 
 ## Entorno / gotchas
 - Hay **Xcode completo con licencia aceptada**, pero para builds normales usa `DEVELOPER_DIR=CLT`
@@ -74,9 +77,10 @@ coords locales del overlay; las ventanas se posicionan en Quartz.
   licencias: `base64url(json).base64url(firma)`, verificado con `LicenseManager.publicKeyBase64`),
   compara versión y `minSystem`, y **avisa** de nueva versión (descarga manual del DMG). Throttle
   24 h + comprobación manual desde el menú; "omitir versión" persistente.
-- Mientras `UpdateManager.feedURL` contenga `TU-`, va **desactivado**. Payload a firmar en la web:
-  `{product,version,build,minSystem,url,sha256,notes?}`.
-- Activar el feed y la **fase 2** (auto-reemplazo, requiere Developer ID + notarización): ver
+- `feedURL` = `LicenseManager.apiBaseURL + "/api/appcast"` (ya activo). Lo sirve la web desde su
+  release actual; payload `{product,version,minSystem,url,sha256,notes?,filename?}`.
+- Publicar nueva versión: `./tools/publish-release.sh` (ver Comandos). La web calcula el `sha256`.
+- **Fase 2** (descarga + auto-reemplazo, requiere Developer ID + notarización): ver
   [`PENDIENTES.md`](PENDIENTES.md).
 
 ## Web (repo aparte `../macGrid-web`)

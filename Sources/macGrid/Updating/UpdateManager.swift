@@ -6,13 +6,13 @@ import CryptoKit
 /// license key — so it verifies against the embedded public key with the
 /// existing crypto. Sign it with `tools/.license-private-key.txt`.
 struct UpdateInfo: Codable {
-    let product: String     // must be "macGrid"
-    let version: String     // marketing version, e.g. "0.2.0"
-    let build: Int          // CFBundleVersion of the new build
-    let minSystem: String   // minimum macOS, e.g. "12.0"
-    let url: String         // DMG download URL
-    let sha256: String      // lowercase hex of the DMG (for the future installer)
-    let notes: String?      // short inline release notes (optional)
+    let product: String      // must be "macGrid"
+    let version: String      // marketing version, e.g. "0.2.0"
+    let minSystem: String    // minimum macOS, e.g. "11.0"
+    let url: String          // DMG download URL
+    let sha256: String?      // lowercase hex of the DMG (for the future installer)
+    let notes: String?       // short inline release notes
+    let filename: String?    // suggested file name, e.g. "macGrid-0.2.0.dmg"
 }
 
 /// Checks a signed update feed and reports whether a newer, runnable build
@@ -23,9 +23,8 @@ struct UpdateInfo: Codable {
 final class UpdateManager {
     static let shared = UpdateManager()
 
-    /// Signed feed URL. While it still holds the placeholder host, update checks
-    /// are disabled (mirrors `LicenseManager.apiBaseURL`). Point it at your web.
-    static let feedURL = "https://TU-TIENDA.example.com/api/appcast"
+    /// Signed feed URL, served by the web from its current release.
+    static let feedURL = LicenseManager.apiBaseURL + "/api/appcast"
     var isConfigured: Bool { !UpdateManager.feedURL.contains("TU-") }
 
     enum CheckResult {

@@ -27,13 +27,14 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
   Ed25519, compara versión y `minSystem`, avisa de nueva versión y abre el DMG para instalación
   manual. Menú "Buscar actualizaciones…" + chequeo silencioso al arrancar (throttle 24 h) +
   "omitir esta versión" persistente.
-- 🟡 **Activar el feed.** `UpdateManager.feedURL` sigue en el placeholder
-  `https://TU-TIENDA.example.com/api/appcast` → **desactivado** mientras contenga `TU-`.
-  Apuntarlo a `https://macgrid.codingvibe.es/api/appcast` (o donde se sirva).
-- ⬜ **Endpoint en la web** (`../macGrid-web`): servir el feed como
-  `base64url(json).base64url(firmaEd25519)` con payload
-  `{product:"macGrid", version, build, minSystem, url, sha256, notes?}`, firmado con la clave
-  privada Ed25519.
+- ✅ **Feed activo.** `UpdateManager.feedURL` = `apiBaseURL + "/api/appcast"`.
+- ✅ **Endpoint en la web** (`../macGrid-web`): `/api/appcast` firma la release actual con el
+  mismo sobre Ed25519 que las licencias. `sha256` calculado en el servidor; `min_system` leído
+  del bundle al publicar. Contrato verificado extremo a extremo (firma, decodificación,
+  comparación de versiones y rechazo de payload manipulado).
+- ✅ **Publicación:** `./tools/publish-release.sh "notas"` compila universal, empaqueta y sube.
+- ⬜ **Desplegar la web** con estos cambios: `git pull && npm ci && npm run db:init && npm run build`
+  y reiniciar. **`db:init` es imprescindible** (crea `releases.sha256` y `releases.min_system`).
 - ⬜ **Decisión de clave.** Hoy el feed usa la **misma** clave pública que las licencias
   (`LicenseManager.publicKeyBase64`). Valorar una clave separada para el feed, para poder rotar
   una sin invalidar la otra (y sin dejar tirados a clientes con la pública antigua).
