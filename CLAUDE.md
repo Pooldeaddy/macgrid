@@ -1,6 +1,7 @@
 # CLAUDE.md — macGrid
 
 Guía para agentes. Mantener corto y actualizado. Léelo antes de explorar el repo.
+Tareas abiertas / lo que falta para producción: [`PENDIENTES.md`](PENDIENTES.md).
 
 ## Qué es
 Utilidad macOS de **barra de menús** (Swift + AppKit, sin dependencias) para redimensionar
@@ -50,12 +51,13 @@ coords locales del overlay; las ventanas se posicionan en Quartz.
 - Snap: arrastrar barra de título a borde/esquina → mitades/cuartos/maximizar/centrar.
 - `liveResize` (ajuste) aplica en vivo (coalesced, off-main) o solo al soltar.
 
-## Licencia — PENDIENTES de producción
-- Prueba 14 días + claves **Ed25519 offline**; activación **online** opcional (límite dispositivos + revocación) contra la web.
-- En `Licensing/LicenseManager.swift` sustituir: `publicKeyBase64` (tu clave pública real),
-  `apiBaseURL` y `storeURL`. Mientras `apiBaseURL` contenga `TU-`, la app va en **modo offline**.
+## Licencia
+- Prueba 14 días + claves **Ed25519 offline**; activación **online** (límite dispositivos + revocación)
+  contra la web. En `Licensing/LicenseManager.swift` ya están puestas la clave pública **real**
+  (`publicKeyBase64`, compartida con `UpdateManager`), `apiBaseURL` y `storeURL` (`macgrid.codingvibe.es`).
 - Emitir a mano: `./tools/issue-license.sh "Nombre" "email"`. Generar par: `swift tools/GenerateKeys.swift`.
-  La privada vive en `tools/.license-private-key.txt` (**gitignored, NUNCA commitear**).
+  La privada vive en `tools/.license-private-key.txt` (**gitignored, NUNCA commitear**; no está en
+  esta máquina — ver [`PENDIENTES.md`](PENDIENTES.md)).
 
 ## Versión mínima de macOS
 - Objetivo: **macOS 11 (Big Sur)**. Declarado en `Package.swift` (`.macOS(.v11)`) e
@@ -65,16 +67,15 @@ coords locales del overlay; las ventanas se posicionan en Quartz.
   fallback a `kIOMasterPortDefault` en 11. El resto (CryptoKit/Ed25519, event tap, SF Symbols)
   ya era compatible con 11.
 
-## Actualizaciones — PENDIENTES de producción
+## Actualizaciones
 - `Updating/UpdateManager.swift`: descarga un **feed firmado** (mismo sobre Ed25519 que las
   licencias: `base64url(json).base64url(firma)`, verificado con `LicenseManager.publicKeyBase64`),
   compara versión y `minSystem`, y **avisa** de nueva versión (descarga manual del DMG). Throttle
   24 h + comprobación manual desde el menú; "omitir versión" persistente.
-- Sustituir `UpdateManager.feedURL` (mientras contenga `TU-`, va desactivado, igual que la licencia).
-  Payload a firmar en la web: `{product,version,build,minSystem,url,sha256,notes?}`.
-- **Fase 2 (pendiente):** descarga automática + verificación `sha256` + auto-reemplazo + relanzado.
-  Requiere build **firmada con Developer ID y notarizada** (Gatekeeper bloquea reemplazar una app
-  ad-hoc en marcha). No implementar hasta tener esa firma.
+- Mientras `UpdateManager.feedURL` contenga `TU-`, va **desactivado**. Payload a firmar en la web:
+  `{product,version,build,minSystem,url,sha256,notes?}`.
+- Activar el feed y la **fase 2** (auto-reemplazo, requiere Developer ID + notarización): ver
+  [`PENDIENTES.md`](PENDIENTES.md).
 
 ## Web (repo aparte `../macGrid-web`)
 Next.js + Postgres. Firma claves compatibles 1:1 con la app. Endpoints: `/api/contact`,

@@ -6,7 +6,7 @@ un rectángulo sobre las celdas.
 
 App de barra de menús (sin icono en el Dock), escrita en **Swift + AppKit** nativo, sin
 dependencias externas. Usa la **Accessibility API** para mover ventanas de otras apps
-(igual que Rectangle o Magnet).
+(igual que Rectangle o Magnet). Requiere **macOS 11 (Big Sur) o superior**.
 
 ## Cómo funciona
 
@@ -61,6 +61,19 @@ Desde el icono de la barra de menús → **Ajustes…**:
 - **Sistema**: arrancar al iniciar sesión.
 
 Presets rápidos de rejilla (4×3 … 16×10) directamente en el menú de la barra.
+
+## Idiomas
+
+macGrid está **localizada** en 7 idiomas: español, inglés, francés, alemán, chino
+simplificado, japonés y árabe (con soporte RTL). **Sigue el idioma del sistema**
+automáticamente; no hay selector en la app. Para forzar otro, usa Ajustes del Sistema ›
+Idioma y región › (ajuste por app).
+
+## Actualizaciones
+
+Desde el menú de la barra → **Buscar actualizaciones…**. La app compara con un feed
+firmado (Ed25519, misma clave que las licencias) y avisa si hay una versión nueva. La
+descarga/instalación automática está en desarrollo (ver [`PENDIENTES.md`](PENDIENTES.md)).
 
 ## Permiso de Accesibilidad
 
@@ -171,8 +184,14 @@ Sources/macGrid/
   Input/                        CGEventTap (ratón) + Carbon hotkey (teclado)
   Session/                      GridSessionController: orquesta ambos modos
   MenuBar/                      Barra de menús, ventana de Ajustes, grabador de atajo
-  Autostart/                    Arranque al inicio (SMAppService)
+  Licensing/                    Prueba + claves Ed25519 (offline) + activación online
+  Updating/                     Comprobación de nuevas versiones (feed firmado)
+  Autostart/                    Arranque al inicio (SMAppService 13+, LaunchAgent 11–12)
+  Localization.swift            Helpers L()/Lf()/Lplural(); cadenas en Resources/*.lproj
 ```
+
+Cadenas de UI localizadas en `Resources/<idioma>.lproj/Localizable.strings` (+ `.stringsdict`
+para plurales). `build.sh`/`release.sh` copian los `.lproj` al bundle.
 
 **Sistemas de coordenadas**: macOS mezcla Cocoa (origen abajo-izquierda) y Quartz/AX
 (origen arriba-izquierda). `Model/CoordinateSpace.swift` centraliza las conversiones; el
@@ -181,5 +200,9 @@ coordenadas Quartz.
 
 ## Estado
 
-Versión 0.1.0 — funcional. Ideas para siguientes iteraciones: presets de disposición por
-teclado (mitades/tercios), historial de deshacer, temas guardables, ajuste fino al soltar.
+Versión 0.1.0 — funcional. Incluye licencia (prueba + Ed25519 + online), **7 idiomas**,
+soporte de **macOS 11+** y **comprobación de actualizaciones** (aviso; auto-instalación en
+desarrollo). Tareas abiertas y pasos de producción en [`PENDIENTES.md`](PENDIENTES.md).
+
+Ideas para siguientes iteraciones: presets de disposición por teclado (mitades/tercios),
+historial de deshacer, temas guardables, ajuste fino al soltar.
