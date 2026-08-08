@@ -19,6 +19,9 @@ Web de ventas/licencias en repo aparte: `../macGrid-web` (Next.js + Postgres).
 - **Publicar versión en la web:** `./tools/publish-release.sh "notas"` → compila universal,
   empaqueta el DMG y lo sube como release **actual** (la sirve `/api/download` y la anuncia
   `/api/appcast`). Necesita `MACGRID_ADMIN_USER` (y pide la contraseña si no está en el entorno).
+  Proceso completo (subir versión, desplegar, comprobar): [`PUBLICAR.md`](PUBLICAR.md).
+  **Regla de oro:** la versión del bundle y la etiqueta publicada en la web deben coincidir,
+  o la app avisará de una actualización disponible de forma permanente.
 
 ## Entorno / gotchas
 - Hay **Xcode completo con licencia aceptada**, pero para builds normales usa `DEVELOPER_DIR=CLT`

@@ -53,8 +53,10 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
   validen en ambos lados.
 
 ## 4. Versionado / release
-- ⬜ Subir versión a **0.2.0** (multiidioma + auto-update + macOS 11) en `Info.plist`
-  (`CFBundleShortVersionString` y `CFBundleVersion`) y crear el tag `v0.2.0` al publicar.
+- ✅ Versión **1.1** en `Info.plist` (multiidioma + auto-update + macOS 11 + universal).
+- ⬜ **Publicarla** en la web y crear el tag `v1.1`. Runbook: [`PUBLICAR.md`](PUBLICAR.md).
+- Recordatorio: la versión del bundle y la etiqueta de la release deben **coincidir**, o la app
+  avisará de una actualización disponible permanentemente.
 
 ## 5. i18n (mantenimiento continuo)
 - Al añadir **cualquier** texto de UI: añadir la clave a los **7** `.strings`

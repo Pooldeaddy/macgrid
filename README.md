@@ -75,6 +75,9 @@ Desde el menú de la barra → **Buscar actualizaciones…**. La app compara con
 firmado (Ed25519, misma clave que las licencias) y avisa si hay una versión nueva. La
 descarga/instalación automática está en desarrollo (ver [`PENDIENTES.md`](PENDIENTES.md)).
 
+Para **publicar** una versión nueva (subir el número, compilar universal y subirla a la
+web), sigue el runbook: [`PUBLICAR.md`](PUBLICAR.md).
+
 ## Permiso de Accesibilidad
 
 macGrid necesita **Ajustes del Sistema › Privacidad y seguridad › Accesibilidad** para
