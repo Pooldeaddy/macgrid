@@ -19,7 +19,7 @@ Web de ventas/licencias en repo aparte: `../macGrid-web` (Next.js + Postgres).
 - **Publicar versión en la web:** `./tools/publish-release.sh "notas"` → compila universal,
   empaqueta el DMG y lo sube como release **actual** (la sirve `/api/download` y la anuncia
   `/api/appcast`). Necesita `MACGRID_ADMIN_USER` (y pide la contraseña si no está en el entorno).
-  Proceso completo (subir versión, desplegar, comprobar): [`PUBLICAR.md`](PUBLICAR.md).
+  Proceso completo (subir versión, desplegar, comprobar): [`UPDATE_RELEASE.md`](UPDATE_RELEASE.md).
   **Regla de oro:** la versión del bundle y la etiqueta publicada en la web deben coincidir,
   o la app avisará de una actualización disponible de forma permanente.
 
@@ -46,7 +46,7 @@ Sources/macGrid/
   Licensing/                      LicenseManager (trial+Ed25519+online), DeviceIdentity, LicenseWindow
   Updating/                       UpdateManager: feed firmado Ed25519 + aviso de nueva versión
   Autostart/                      LoginItem (SMAppService en 13+, LaunchAgent per-user en 11–12)
-tools/                            Generadores de icono y de licencias
+tools/                            Icono, claves/licencias y publish-release.sh (publicar)
 ```
 
 ## Coordenadas (crítico)
@@ -87,8 +87,11 @@ coords locales del overlay; las ventanas se posicionan en Quartz.
   [`PENDIENTES.md`](PENDIENTES.md).
 
 ## Web (repo aparte `../macGrid-web`)
-Next.js + Postgres. Firma claves compatibles 1:1 con la app. Endpoints: `/api/contact`,
-`/api/validate` (activar/check), `/api/admin/*` (Basic Auth). Ver su propio README.
+Next.js + Postgres, **self-hosted** (systemd; se actualiza con `git pull` + `npm run db:init`
++ `npm run build`). Firma con la pareja Ed25519 de la clave pública de la app. Endpoints:
+`/api/contact`, `/api/validate` (activar/check), `/api/download` (DMG actual),
+`/api/appcast` (feed de updates firmado), `/api/admin/*` (protegido por **cookie de sesión
+firmada** con `AUTH_SECRET`, no Basic Auth). Ver su propio README.
 
 ## Idiomas (i18n)
 - App **localizada** en: es (base), en, fr, de, zh-Hans, ja, ar. Sigue el idioma del sistema

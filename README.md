@@ -76,7 +76,7 @@ firmado (Ed25519, misma clave que las licencias) y avisa si hay una versión nue
 descarga/instalación automática está en desarrollo (ver [`PENDIENTES.md`](PENDIENTES.md)).
 
 Para **publicar** una versión nueva (subir el número, compilar universal y subirla a la
-web), sigue el runbook: [`PUBLICAR.md`](PUBLICAR.md).
+web), sigue el runbook: [`UPDATE_RELEASE.md`](UPDATE_RELEASE.md).
 
 ## Permiso de Accesibilidad
 
@@ -89,9 +89,13 @@ funcionar en cuanto lo concedas (sin reiniciar).
 Requiere Swift 5.9+ (Command Line Tools de Xcode bastan).
 
 ```bash
-./build.sh release          # compila y genera dist/macGrid.app (firmado ad-hoc)
-open dist/macGrid.app       # arranca (aparece en la barra de menús)
+./build.sh release            # compila dist/macGrid.app (ad-hoc, SOLO tu arquitectura)
+./build.sh release universal  # arm64 + x86_64, para repartir (necesita Xcode completo)
+open dist/macGrid.app         # arranca (aparece en la barra de menús)
 ```
+
+> Un `.app` compilado solo para arm64 da **"no compatible"** en Macs Intel. Para cualquier
+> cosa que vayas a repartir, usa `universal`.
 
 Para ver logs en consola:
 
@@ -118,13 +122,18 @@ verificadas **sin servidor** con firma **Ed25519** (clave pública incrustada en
   los gestos/snap se desactivan hasta activar una clave.
 - Estado y activación: icono de la barra ▦ › **Licencia…** / **Comprar macGrid…**.
 
+> **Ya configurado**: la clave pública de producción, `apiBaseURL` y `storeURL`
+> (`macgrid.codingvibe.es`) están puestas en `LicenseManager`. Lo de abajo solo hace falta si
+> algún día **rotas** el par de claves — y entonces habría que reemitir las licencias ya
+> vendidas y actualizar la web a la vez (ver [`PENDIENTES.md`](PENDIENTES.md)).
+
 Flujo de claves (herramientas en `tools/`):
 
 ```bash
 # 1) Generar TU par de claves de producción (una vez). Guarda la privada en secreto.
 swift tools/GenerateKeys.swift
 #    → pega la PUBLIC_KEY_BASE64 en LicenseManager.publicKeyBase64
-#    → pon tu URL de tienda en LicenseManager.storeURL
+#    → la web usa la privada en LICENSE_PRIVATE_KEY (deben ser pareja 1:1)
 
 # 2) Emitir una licencia (en producción esto lo hace tu servidor con el webhook de compra)
 swift tools/GenerateLicense.swift "<privateKeyBase64>" "Nombre Cliente" "email@cliente.com"
@@ -203,9 +212,12 @@ coordenadas Quartz.
 
 ## Estado
 
-Versión 0.1.0 — funcional. Incluye licencia (prueba + Ed25519 + online), **7 idiomas**,
-soporte de **macOS 11+** y **comprobación de actualizaciones** (aviso; auto-instalación en
-desarrollo). Tareas abiertas y pasos de producción en [`PENDIENTES.md`](PENDIENTES.md).
+Versión **1.1** — funcional. Incluye licencia (prueba + Ed25519 + activación online),
+**7 idiomas**, soporte de **macOS 11 (Big Sur)+**, builds **universales** (Apple Silicon e
+Intel) y **comprobación de actualizaciones** (avisa; la auto-instalación está en desarrollo).
+
+Publicar una versión: [`UPDATE_RELEASE.md`](UPDATE_RELEASE.md). Tareas abiertas y pasos de
+producción: [`PENDIENTES.md`](PENDIENTES.md).
 
 Ideas para siguientes iteraciones: presets de disposición por teclado (mitades/tercios),
 historial de deshacer, temas guardables, ajuste fino al soltar.

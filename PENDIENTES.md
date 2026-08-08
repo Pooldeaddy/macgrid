@@ -54,7 +54,7 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
 
 ## 4. Versionado / release
 - ✅ Versión **1.1** en `Info.plist` (multiidioma + auto-update + macOS 11 + universal).
-- ⬜ **Publicarla** en la web y crear el tag `v1.1`. Runbook: [`PUBLICAR.md`](PUBLICAR.md).
+- ⬜ **Publicarla** en la web y crear el tag `v1.1`. Runbook: [`UPDATE_RELEASE.md`](UPDATE_RELEASE.md).
 - Recordatorio: la versión del bundle y la etiqueta de la release deben **coincidir**, o la app
   avisará de una actualización disponible permanentemente.
 
