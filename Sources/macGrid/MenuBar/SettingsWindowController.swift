@@ -20,6 +20,7 @@ final class SettingsWindowController: NSWindowController {
     private let endColorWell = NSColorWell()
     private let highlightColorWell = NSColorWell()
     private let hotkeyRecorder = KeyRecorderButton()
+    private let hotkeyWarning = NSTextField(labelWithString: "")
 
     convenience init() {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 640),
@@ -31,6 +32,10 @@ final class SettingsWindowController: NSWindowController {
         self.init(window: window)
         buildUI()
         loadValues()
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
     }
 
     func showWindow() {
@@ -102,10 +107,29 @@ final class SettingsWindowController: NSWindowController {
         stack.addArrangedSubview(section(L("settings.section.hotkey")))
         stack.addArrangedSubview(checkbox(L("settings.hotkey.enable"), action: #selector(hotkeyEnabledChanged), tag: 5))
         hotkeyRecorder.onRecord = { [weak self] code, mods in
-            self?.settings.hotkeyKeyCode = code
-            self?.settings.hotkeyModifiers = mods
+            guard let self else { return }
+            self.showHotkeyWarning(nil)          // clear any previous complaint
+            self.settings.hotkeyKeyCode = code   // triggers re-registration
+            self.settings.hotkeyModifiers = mods
+        }
+        hotkeyRecorder.onRejected = { [weak self] reason in
+            self?.showHotkeyWarning(reason)
         }
         stack.addArrangedSubview(labeledRow(L("settings.hotkey.combo"), control: hotkeyRecorder))
+
+        hotkeyWarning.font = .systemFont(ofSize: 11)
+        hotkeyWarning.textColor = .systemRed
+        hotkeyWarning.isHidden = true
+        hotkeyWarning.preferredMaxLayoutWidth = 380
+        stack.addArrangedSubview(hotkeyWarning)
+
+        // The hotkey is registered by the session controller; it tells us when
+        // the combination is already taken so the user isn't left with a
+        // shortcut that looks set but does nothing.
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(hotkeyRegistrationFailed),
+                                               name: HotkeyManager.registrationFailed,
+                                               object: nil)
 
         stack.addArrangedSubview(section(L("settings.section.system")))
         stack.addArrangedSubview(checkbox(L("settings.system.loginItem"), action: #selector(loginItemChanged), tag: 6))
@@ -209,6 +233,17 @@ final class SettingsWindowController: NSWindowController {
         setCheckbox(tag: 8, settings.triggerLeftRight)
         setCheckbox(tag: 9, settings.edgeSnapCorners)
         setCheckbox(tag: 10, settings.liveResize)
+    }
+
+    // MARK: - Hotkey feedback
+
+    @objc private func hotkeyRegistrationFailed() {
+        showHotkeyWarning(L("hotkey.unavailable"))
+    }
+
+    private func showHotkeyWarning(_ text: String?) {
+        hotkeyWarning.stringValue = text ?? ""
+        hotkeyWarning.isHidden = (text == nil)
     }
 
     private func setCheckbox(tag: Int, _ on: Bool) {

@@ -104,3 +104,7 @@
 "update.upToDate.body" = "Vous avez déjà la dernière version de macGrid (%@).";
 "update.error.title" = "Impossible de vérifier";
 "update.error.body" = "Impossible de contacter le serveur de mises à jour. Réessayez plus tard.";
+
+/* Hotkey validation */
+"hotkey.needsModifier" = "Ajoutez ⌃, ⌥ ou ⌘ à la combinaison (une touche seule se déclencherait en tapant).";
+"hotkey.unavailable" = "Cette combinaison est déjà utilisée par le système ou une autre app. Essayez-en une autre.";

@@ -104,3 +104,7 @@
 "update.upToDate.body" = "你已安装最新版本的 macGrid（%@）。";
 "update.error.title" = "无法检查更新";
 "update.error.body" = "无法连接更新服务器。请稍后重试。";
+
+/* Hotkey validation */
+"hotkey.needsModifier" = "请加上 ⌃、⌥ 或 ⌘（单独的按键在打字时会被触发）。";
+"hotkey.unavailable" = "该组合键已被系统或其他 App 占用。请换一个。";

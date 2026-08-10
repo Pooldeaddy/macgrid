@@ -104,3 +104,7 @@
 "update.upToDate.body" = "لديك بالفعل أحدث إصدار من macGrid (%@).";
 "update.error.title" = "تعذّر التحقق";
 "update.error.body" = "تعذّر الاتصال بخادم التحديثات. حاول مرة أخرى لاحقًا.";
+
+/* Hotkey validation */
+"hotkey.needsModifier" = "أضف ⌃ أو ⌥ أو ⌘ إلى التركيبة (المفتاح المنفرد سينشط أثناء الكتابة).";
+"hotkey.unavailable" = "هذه التركيبة يستخدمها النظام أو تطبيق آخر. جرّب تركيبة أخرى.";

@@ -7,6 +7,11 @@ final class HotkeyManager {
 
     var onPressed: (() -> Void)?
 
+    /// Posted when a combination can't be registered because the system or
+    /// another app already owns it. The settings window listens to warn the user
+    /// instead of leaving a shortcut that silently does nothing.
+    static let registrationFailed = Notification.Name("macGrid.hotkeyRegistrationFailed")
+
     private var hotKeyRef: EventHotKeyRef?
     private var handlerRef: EventHandlerRef?
     private let signature: OSType = 0x4D474244 // 'MGBD'
@@ -15,7 +20,10 @@ final class HotkeyManager {
     // Shared instance so the C event handler can route back into Swift.
     fileprivate static weak var active: HotkeyManager?
 
-    func register(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) {
+    /// Registers the global hotkey. Returns false if the combination is taken,
+    /// in which case no shortcut is active.
+    @discardableResult
+    func register(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {
         unregister()
         HotkeyManager.active = self
 
@@ -29,9 +37,14 @@ final class HotkeyManager {
                                          GetApplicationEventTarget(),
                                          0,
                                          &hotKeyRef)
-        if status != noErr {
+        guard status == noErr else {
+            // eventHotKeyExistsErr (-9878) is the usual one: somebody else owns it.
             NSLog("macGrid: RegisterEventHotKey failed with status \(status)")
+            hotKeyRef = nil
+            NotificationCenter.default.post(name: HotkeyManager.registrationFailed, object: self)
+            return false
         }
+        return true
     }
 
     func unregister() {
