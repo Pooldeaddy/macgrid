@@ -135,9 +135,9 @@ En la app: menú ▦ › **Buscar actualizaciones…**. Con la última instalada
 "Estás al día"; con una anterior, ofrecer la nueva.
 
 > El aviso automático al arrancar está **limitado a una comprobación cada 24 h**. Para probar
-> sin esperar: `defaults delete com.mosaico.macGrid update.lastCheck`, o usa la opción del menú
+> sin esperar: `defaults delete es.codingvibe.macGrid update.lastCheck`, o usa la opción del menú
 > (que ignora el límite). Si probaste "omitir esta versión":
-> `defaults delete com.mosaico.macGrid update.skippedVersion`.
+> `defaults delete es.codingvibe.macGrid update.skippedVersion`.
 
 ## 5. Etiquetar el repo
 

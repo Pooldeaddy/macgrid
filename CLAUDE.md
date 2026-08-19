@@ -29,13 +29,17 @@ Web de ventas/licencias en repo aparte: `../macGrid-web` (Next.js + Postgres).
   (`./build.sh release universal`) SÍ necesita Xcode y no usa el atajo de CLT.
 - **Firma ad-hoc** cambia cada build → macOS puede **re-pedir permiso de Accesibilidad** tras reconstruir.
 - App **LSUIElement** (sin icono en Dock). Necesita **permiso de Accesibilidad** (AXUIElement) para mover ventanas.
+- **Bundle ID** = `es.codingvibe.macGrid` (era `com.mosaico.macGrid` hasta la 1.1.1). Es la clave
+  del dominio de UserDefaults, del label del LaunchAgent y de la identidad TCC: **no cambiarlo**
+  sin una migración. `Settings/LegacyMigration.swift` arrastra los ajustes y la licencia del
+  dominio antiguo (se ejecuta desde `main.swift`, antes de que nada lea preferencias).
 - Swift tools 5.9, **language mode v5**. No usar API de PackageDescription 6.
 
 ## Arquitectura (no re-explorar)
 ```
 Sources/macGrid/
   main.swift, AppDelegate.swift   Bootstrap, permiso, revalida licencia al arrancar
-  Settings/                       Settings (UserDefaults) + NSColor+Hex
+  Settings/                       Settings (UserDefaults) + NSColor+Hex + LegacyMigration
   Model/                          CoordinateSpace (Cocoa↔Quartz), GridGeometry (celdas)
   Overlay/                        Ventanas overlay por pantalla + dibujo de la rejilla
   Accessibility/                  AXUIElement: ventana bajo cursor/enfocada, setFrame coalesced (off-main)

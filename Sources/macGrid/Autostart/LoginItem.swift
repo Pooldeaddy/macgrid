@@ -5,7 +5,7 @@ import ServiceManagement
 /// per-user LaunchAgent plist on macOS 11–12 (where `SMAppService` is missing).
 enum LoginItem {
 
-    private static let label = "com.mosaico.macGrid"
+    private static let label = "es.codingvibe.macGrid"
 
     static var isEnabled: Bool {
         if #available(macOS 13, *) {

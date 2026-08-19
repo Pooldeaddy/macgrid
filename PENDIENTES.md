@@ -57,15 +57,27 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
 - ✅ **App y web comparten el mismo par Ed25519**: la firma del feed de producción valida
   contra la clave pública incrustada en la app.
 
-## 4. Versionado / release
+## 4. Identidad de la app
+- ✅ Bundle ID **`es.codingvibe.macGrid`** desde la 1.2.0 (antes `com.mosaico.macGrid`), alineado
+  con el dominio del producto. `LegacyMigration` arrastra ajustes y licencia del dominio anterior;
+  verificado migrando 15 claves reales, licencia incluida.
+- ⚠️ El permiso de **Accesibilidad NO se puede migrar** (TCC lo ata a la identidad de la app):
+  quien actualice desde 1.1.1 tiene que volver a concederlo una vez, y conviene que borre la
+  entrada antigua de la lista. Debe ir en las notas de la versión.
+- ⚠️ En macOS 13+ puede quedar una entrada huérfana del arranque al inicio con el ID antiguo;
+  se quita desde Ajustes del Sistema › Elementos de inicio.
+
+## 5. Versionado / release
 - ✅ **1.1** publicada en la web (subida a mano, ad-hoc): multiidioma + auto-update + macOS 11
   + universal.
 - ✅ **1.1.1 publicada y etiquetada `v1.1.1`**: arreglo del grabador de atajos y primera
   versión **firmada y notarizada**.
+- ✅ Versión **1.2.0** en `Info.plist`: auto-instalación de actualizaciones + nuevo bundle ID.
+- ⬜ **Publicar la 1.2.0** y etiquetar `v1.2.0`, con notas que avisen del permiso de Accesibilidad.
 - Recordatorio: la versión del bundle y la etiqueta de la release deben **coincidir**, o la app
   avisará de una actualización disponible permanentemente.
 
-## 5. i18n (mantenimiento continuo)
+## 6. i18n (mantenimiento continuo)
 - Al añadir **cualquier** texto de UI: añadir la clave a los **7** `.strings`
   (es, en, fr, de, zh-Hans, ja, ar) y usar `L()`/`Lf()`/`Lplural()`. Nunca hardcodear.
   Detalle en [`CLAUDE.md` › Idiomas](CLAUDE.md).

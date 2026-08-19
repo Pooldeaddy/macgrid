@@ -21,7 +21,7 @@
 set -euo pipefail
 
 APP_NAME="macGrid"
-BUNDLE_ID="com.mosaico.macGrid"
+BUNDLE_ID="es.codingvibe.macGrid"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 DIST="$ROOT/dist"
 APP="$DIST/$APP_NAME.app"

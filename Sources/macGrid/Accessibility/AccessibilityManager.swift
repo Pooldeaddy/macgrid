@@ -157,7 +157,7 @@ enum AccessibilityManager {
     // queue and coalesce rapid updates to the latest value, so a busy app never
     // accumulates a backlog of resizes and the mouse stays responsive.
 
-    private static let frameQueue = DispatchQueue(label: "com.mosaico.macGrid.axframe",
+    private static let frameQueue = DispatchQueue(label: "es.codingvibe.macGrid.axframe",
                                                   qos: .userInteractive)
     private static let frameLock = NSLock()
     private static var pendingFrame: (window: AXUIElement, rect: CGRect, robust: Bool)?

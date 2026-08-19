@@ -5,7 +5,7 @@ set -euo pipefail
 CONFIG="${1:-release}"          # release | debug
 ARCHMODE="${2:-native}"         # native | universal (universal needs full Xcode)
 APP_NAME="macGrid"
-BUNDLE_ID="com.mosaico.macGrid"
+BUNDLE_ID="es.codingvibe.macGrid"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 BUILD_DIR="$ROOT/.build/$CONFIG"
 APP="$ROOT/dist/$APP_NAME.app"
