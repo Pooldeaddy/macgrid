@@ -49,6 +49,14 @@ for lproj in "$ROOT"/Resources/*.lproj; do
 done
 lipo -info "$APP/Contents/MacOS/$APP_NAME"
 
+# The entitlements file is an EMPTY dict on purpose, and must stay free of XML
+# comments: codesign parses it with AMFI, whose parser is stricter than plutil
+# and fails with "AMFIUnserializeXML: syntax error" on any comment.
+#   - macGrid drives other apps through the Accessibility API, which is gated by
+#     the TCC permission the user grants, NOT by entitlements.
+#   - It must NOT be sandboxed: the App Sandbox forbids controlling other apps,
+#     which is the whole point of macGrid.
+# The Hardened Runtime (--options runtime) is what notarization requires.
 echo "▶ 3/6  Sign with Developer ID + Hardened Runtime"
 codesign --force --options runtime --timestamp \
     --entitlements "$ENTITLEMENTS" \
