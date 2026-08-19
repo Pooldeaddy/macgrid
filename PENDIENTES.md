@@ -30,9 +30,12 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
   del sistema se bloqueaba hasta su timeout. Verificado: tras `stop()` el puerto queda inválido.
 - ✅ Defensa en profundidad: watchdog que expulsa el tap si un callback tarda > 0,3 s dos veces,
   estado de confianza cacheado (nada de IPC dentro del callback) y desmontaje al terminar.
-- ⬜ **Mejora pendiente (reducir superficie):** hoy la máscara incluye `keyDown` **siempre**, solo
-  para detectar ⎋. Escuchar el teclado únicamente mientras hay una sesión de rejilla activa
-  reduciría a la mitad el alcance de cualquier fallo futuro.
+- ✅ **Superficie reducida**: el tap de teclado se crea solo mientras hay una sesión de rejilla
+  en pantalla y se desmonta al cerrarla. En reposo macGrid no está en el camino del teclado, así
+  que un fallo futuro no puede dejar al usuario sin teclado mientras la app no hace nada.
+- ⬜ **Verificar en vivo** con `./tools/check-taps.sh`: en reposo debe decir "fuera del camino del
+  teclado", y con una rejilla en pantalla debe aparecer el segundo tap. No se pudo comprobar aquí
+  porque la app se quedó sin permiso de Accesibilidad al cambiar el bundle ID.
 
 ## 3. Autoactualización
 - ✅ **Fase 1 (comprobar + avisar).** `Updating/UpdateManager.swift` descarga un feed firmado
@@ -83,7 +86,10 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
 - ✅ **1.1.1 publicada y etiquetada `v1.1.1`**: arreglo del grabador de atajos y primera
   versión **firmada y notarizada**.
 - ✅ Versión **1.2.0** en `Info.plist`: auto-instalación de actualizaciones + nuevo bundle ID.
-- ⬜ **Publicar la 1.2.0** y etiquetar `v1.2.0`, con notas que avisen del permiso de Accesibilidad.
+- ✅ **1.2.0 publicada** (auto-instalación + nuevo bundle ID).
+- ✅ Versión **1.2.1** en `Info.plist`: arreglo de la congelación de entrada + tap de teclado
+  bajo demanda.
+- ⬜ **Publicar la 1.2.1** y etiquetar `v1.2.1`.
 - Recordatorio: la versión del bundle y la etiqueta de la release deben **coincidir**, o la app
   avisará de una actualización disponible permanentemente.
 

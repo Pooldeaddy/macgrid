@@ -25,6 +25,12 @@ final class MouseTapController {
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
 
+    /// Keyboard tap, created ONLY while a grid session is on screen (⎋ cancels it).
+    /// Staying out of the system-wide keyboard path the rest of the time means a
+    /// bug here can never cost the user their keyboard while macGrid sits idle.
+    private var keyTap: CFMachPort?
+    private var keySource: CFRunLoopSource?
+
     /// Cached trust state. NEVER ask tccd (`AXIsProcessTrusted`) from inside the
     /// callback: it is an IPC that can itself stall, and we are sitting in the
     /// system-wide input path. The permission monitor pushes changes in here.
@@ -61,28 +67,26 @@ final class MouseTapController {
 
     // MARK: - Lifecycle
 
-    @discardableResult
-    func start() -> Bool {
-        guard eventTap == nil else { return true }
+    private static let mouseMask: CGEventMask =
+        (1 << CGEventType.leftMouseDown.rawValue) |
+        (1 << CGEventType.leftMouseDragged.rawValue) |
+        (1 << CGEventType.leftMouseUp.rawValue) |
+        (1 << CGEventType.rightMouseDown.rawValue) |
+        (1 << CGEventType.rightMouseDragged.rawValue) |
+        (1 << CGEventType.rightMouseUp.rawValue) |
+        (1 << CGEventType.otherMouseDown.rawValue) |
+        (1 << CGEventType.otherMouseDragged.rawValue) |
+        (1 << CGEventType.otherMouseUp.rawValue)
 
-        let mask: CGEventMask =
-            (1 << CGEventType.leftMouseDown.rawValue) |
-            (1 << CGEventType.leftMouseDragged.rawValue) |
-            (1 << CGEventType.leftMouseUp.rawValue) |
-            (1 << CGEventType.rightMouseDown.rawValue) |
-            (1 << CGEventType.rightMouseDragged.rawValue) |
-            (1 << CGEventType.rightMouseUp.rawValue) |
-            (1 << CGEventType.otherMouseDown.rawValue) |
-            (1 << CGEventType.otherMouseDragged.rawValue) |
-            (1 << CGEventType.otherMouseUp.rawValue) |
-            (1 << CGEventType.keyDown.rawValue)
+    private static let keyMask: CGEventMask = (1 << CGEventType.keyDown.rawValue)
 
+    /// Creates an enabled tap on the session event stream, wired to `handle`.
+    private func makeTap(mask: CGEventMask) -> (CFMachPort, CFRunLoopSource)? {
         let callback: CGEventTapCallBack = { _, type, event, refcon in
             guard let refcon else { return Unmanaged.passUnretained(event) }
             let controller = Unmanaged<MouseTapController>.fromOpaque(refcon).takeUnretainedValue()
             return controller.handle(type: type, event: event)
         }
-
         let refcon = Unmanaged.passUnretained(self).toOpaque()
         guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap,
                                           place: .headInsertEventTap,
@@ -91,14 +95,49 @@ final class MouseTapController {
                                           callback: callback,
                                           userInfo: refcon) else {
             NSLog("macGrid: failed to create event tap (Accessibility permission missing?)")
-            return false
+            return nil
         }
-
-        eventTap = tap
-        runLoopSource = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
-        CFRunLoopAddSource(CFRunLoopGetMain(), runLoopSource, .commonModes)
+        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)!
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
+        return (tap, source)
+    }
+
+    /// Removes a tap from the input path for good. Invalidating the mach port is
+    /// NOT optional — see `stop()`.
+    private func tearDown(_ port: inout CFMachPort?, _ source: inout CFRunLoopSource?) {
+        if let p = port {
+            CGEvent.tapEnable(tap: p, enable: false)
+            CFMachPortInvalidate(p)
+        }
+        if let s = source {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), s, .commonModes)
+            CFRunLoopSourceInvalidate(s)
+        }
+        port = nil
+        source = nil
+    }
+
+    @discardableResult
+    func start() -> Bool {
+        guard eventTap == nil else { return true }
+        guard let (tap, source) = makeTap(mask: Self.mouseMask) else { return false }
+        eventTap = tap
+        runLoopSource = source
         return true
+    }
+
+    /// Starts watching the keyboard, only to catch ⎋ while a session is on screen.
+    func beginKeyCapture() {
+        guard keyTap == nil, trusted, eventTap != nil else { return }
+        guard let (tap, source) = makeTap(mask: Self.keyMask) else { return }
+        keyTap = tap
+        keySource = source
+    }
+
+    /// Leaves the keyboard path as soon as the session ends.
+    func endKeyCapture() {
+        tearDown(&keyTap, &keySource)
     }
 
     /// Tears the tap down completely.
@@ -108,16 +147,8 @@ final class MouseTapController {
     /// answering it, so every system event stalls on its timeout — mouse and
     /// keyboard included. That is a system-wide input freeze caused by us.
     func stop() {
-        if let tap = eventTap {
-            CGEvent.tapEnable(tap: tap, enable: false)
-            CFMachPortInvalidate(tap)          // ← the port must leave the input path
-        }
-        if let source = runLoopSource {
-            CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
-            CFRunLoopSourceInvalidate(source)
-        }
-        eventTap = nil
-        runLoopSource = nil
+        tearDown(&keyTap, &keySource)
+        tearDown(&eventTap, &runLoopSource)
         slowCallbacks = 0
     }
 
@@ -133,6 +164,7 @@ final class MouseTapController {
     /// safe. Events flow normally again from the moment the tap is disabled.
     private func eject(reason: String) {
         if let tap = eventTap { CGEvent.tapEnable(tap: tap, enable: false) }
+        if let tap = keyTap { CGEvent.tapEnable(tap: tap, enable: false) }
         NSLog("macGrid: event tap ejected from the input path (\(reason))")
         DispatchQueue.main.async { [weak self] in self?.stop() }
     }
@@ -145,11 +177,12 @@ final class MouseTapController {
     /// instead; the app re-creates it when the permission is granted again.
     private func reEnableIfNeeded(_ type: CGEventType) -> Bool {
         guard type == .tapDisabledByTimeout || type == .tapDisabledByUserInput,
-              let tap = eventTap else { return false }
+              eventTap != nil else { return false }
         // A timeout means we already stalled the input path once. Re-arm only if
         // we are still trusted AND it has not become a habit.
         if trusted && slowCallbacks == 0 {
-            CGEvent.tapEnable(tap: tap, enable: true)
+            if let tap = eventTap { CGEvent.tapEnable(tap: tap, enable: true) }
+            if let tap = keyTap { CGEvent.tapEnable(tap: tap, enable: true) }
         } else {
             eject(reason: trusted ? "repeated timeouts" : "permission revoked")
         }

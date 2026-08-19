@@ -69,6 +69,10 @@ sistema**. Un fallo aquí deja al usuario sin ratón ni teclado. Reglas:
 - Al revocar el permiso en caliente hay que salir del camino **ya**, sin esperar al siguiente
   evento: `syncPermissionState` empuja `setTrusted(false)`.
 - `applicationWillTerminate` desmonta el tap: no dejar puertos huérfanos al salir.
+- **Superficie mínima**: el tap de ratón está siempre; el de **teclado se crea solo mientras hay
+  una sesión de rejilla en pantalla** (para capturar ⎋) y se desmonta al cerrarla. En reposo
+  macGrid no ve ni una pulsación. Enganchado en el `didSet` de `mode` (GridSessionController).
+  Comprobarlo en vivo: `./tools/check-taps.sh` (con la app corriendo y permiso concedido).
 
 ## Coordenadas (crítico)
 **Cocoa** = origen abajo-izquierda (NSScreen/NSWindow). **Quartz/AX** = origen arriba-izquierda

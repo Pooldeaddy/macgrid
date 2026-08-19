@@ -27,7 +27,15 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         var isPainting: Bool { self == .mousePainting || self == .keyboardPainting }
     }
 
-    private var mode: Mode = .idle
+    /// Entering a session puts us in the system-wide keyboard path (just to catch
+    /// ⎋); leaving it takes us straight back out. Idle means macGrid sees no
+    /// keystrokes at all.
+    private var mode: Mode = .idle {
+        didSet {
+            guard mode != oldValue else { return }
+            if mode == .idle { mouseTap.endKeyCapture() } else { mouseTap.beginKeyCapture() }
+        }
+    }
     private var target: AXUIElement?
     private var originalFrame: CGRect?
     private var paintingScreen: NSScreen?
