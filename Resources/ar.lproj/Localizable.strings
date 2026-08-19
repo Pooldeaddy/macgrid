@@ -108,3 +108,22 @@
 /* Hotkey validation */
 "hotkey.needsModifier" = "أضف ⌃ أو ⌥ أو ⌘ إلى التركيبة (المفتاح المنفرد سينشط أثناء الكتابة).";
 "hotkey.unavailable" = "هذه التركيبة يستخدمها النظام أو تطبيق آخر. جرّب تركيبة أخرى.";
+
+/* Auto-update (install) */
+"update.install" = "التحديث والتثبيت";
+"update.progress.title" = "جارٍ تحديث macGrid";
+"update.progress.version" = "macGrid %@";
+"update.progress.downloading" = "جارٍ التنزيل…";
+"update.progress.percent" = "جارٍ التنزيل… %d%%";
+"update.progress.verifying" = "جارٍ التحقق من الملف…";
+"update.progress.installing" = "جارٍ التثبيت…";
+"update.installed.title" = "تم تثبيت التحديث";
+"update.installed.body" = "الإصدار macGrid %@ جاهز. أعد تشغيل التطبيق لبدء استخدامه.";
+"update.restartNow" = "إعادة التشغيل الآن";
+"update.failed.title" = "تعذّر التحديث";
+"update.error.notWritable" = "لا يمكن لـ macGrid تحديث نفسه من موقعه الحالي. انقله إلى مجلد التطبيقات وحاول مرة أخرى.";
+"update.error.untrusted" = "هذه النسخة من macGrid غير موقّعة، لذا لا يمكن التحقق من أصالة التحديث. نزّله يدويًا.";
+"update.error.download" = "تعذّر تنزيل التحديث. تحقق من اتصالك وحاول مرة أخرى.";
+"update.error.checksum" = "الملف الذي جرى تنزيله لا يطابق الملف المنشور وتم تجاهله للأمان. حاول لاحقًا أو نزّله يدويًا.";
+"update.error.signature" = "هذا التحديث غير موقّع من المطوّر نفسه، لذا تم تجاهله. نزّله يدويًا من الموقع.";
+"update.error.install" = "تعذّر إكمال التثبيت. نزّل الإصدار الجديد يدويًا.";

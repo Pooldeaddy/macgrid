@@ -108,3 +108,22 @@
 /* Hotkey validation */
 "hotkey.needsModifier" = "Add ⌃, ⌥ or ⌘ to the combination (a bare key would fire while typing).";
 "hotkey.unavailable" = "That combination is already used by the system or another app. Try a different one.";
+
+/* Auto-update (install) */
+"update.install" = "Update and install";
+"update.progress.title" = "Updating macGrid";
+"update.progress.version" = "macGrid %@";
+"update.progress.downloading" = "Downloading…";
+"update.progress.percent" = "Downloading… %d%%";
+"update.progress.verifying" = "Verifying the download…";
+"update.progress.installing" = "Installing…";
+"update.installed.title" = "Update installed";
+"update.installed.body" = "macGrid %@ is ready. Restart the app to start using it.";
+"update.restartNow" = "Restart now";
+"update.failed.title" = "Couldn’t update";
+"update.error.notWritable" = "macGrid can’t update itself from its current location. Move it to the Applications folder and try again.";
+"update.error.untrusted" = "This copy of macGrid isn’t signed, so the update can’t be verified as genuine. Please download it manually.";
+"update.error.download" = "Couldn’t download the update. Check your connection and try again.";
+"update.error.checksum" = "The downloaded file doesn’t match the published one and was discarded for safety. Try again later or download it manually.";
+"update.error.signature" = "The update isn’t signed by the same developer, so it was discarded. Please download it manually from the website.";
+"update.error.install" = "Couldn’t complete the installation. Please download the new version manually.";

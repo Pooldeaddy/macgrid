@@ -44,7 +44,8 @@ Sources/macGrid/
   Snap/                           SnapZone + SnapPreviewController (arrastre a bordes)
   MenuBar/                        StatusItem, SettingsWindow, KeyRecorder
   Licensing/                      LicenseManager (trial+Ed25519+online), DeviceIdentity, LicenseWindow
-  Updating/                       UpdateManager: feed firmado Ed25519 + aviso de nueva versión
+  Updating/                       UpdateManager (feed firmado Ed25519) + UpdateInstaller
+                                  (descarga, verifica sha256+firma, swap atómico) + progreso
   Autostart/                      LoginItem (SMAppService en 13+, LaunchAgent per-user en 11–12)
 tools/                            Icono, claves/licencias y publish-release.sh (publicar)
 ```
@@ -83,8 +84,16 @@ coords locales del overlay; las ventanas se posicionan en Quartz.
 - `feedURL` = `LicenseManager.apiBaseURL + "/api/appcast"` (ya activo). Lo sirve la web desde su
   release actual; payload `{product,version,minSystem,url,sha256,notes?,filename?}`.
 - Publicar nueva versión: `./tools/publish-release.sh` (ver Comandos). La web calcula el `sha256`.
-- **Fase 2** (descarga + auto-reemplazo, requiere Developer ID + notarización): ver
-  [`PENDIENTES.md`](PENDIENTES.md).
+- **Fase 2 (instalación en el sitio)**: `Updating/UpdateInstaller.swift` descarga el DMG,
+  comprueba el `sha256` que anuncia el feed firmado, lo monta, copia la app con `ditto`,
+  **verifica que está firmada por nuestro mismo Team ID** y solo entonces hace el swap atómico
+  (`replaceItemAt`); luego ofrece reiniciar. Cualquier fallo cae a la descarga manual.
+  Requiere que el bundle sea escribible y que la app corra **firmada con Developer ID**
+  (si no, `canInstallInPlace` es false y se ofrece la descarga manual).
+- **Permiso de Accesibilidad y actualizaciones**: TCC ata el permiso al *designated requirement*.
+  Con Developer ID es `identifier + team`, **estable entre versiones**, así que el permiso
+  sobrevive a la actualización. Con firma ad-hoc el requirement es el **cdhash** del binario, que
+  cambia en cada build: de ahí que antes hubiera que quitar y volver a añadir la app a mano.
 
 ## Web (repo aparte `../macGrid-web`)
 Next.js + Postgres, **self-hosted** (systemd; se actualiza con `git pull` + `npm run db:init`

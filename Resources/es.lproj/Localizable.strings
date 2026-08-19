@@ -108,3 +108,22 @@
 /* Hotkey validation */
 "hotkey.needsModifier" = "Añade ⌃, ⌥ o ⌘ a la combinación (una tecla sola se activaría al escribir).";
 "hotkey.unavailable" = "Esa combinación ya la usa el sistema u otra app. Prueba con otra.";
+
+/* Auto-update (install) */
+"update.install" = "Actualizar e instalar";
+"update.progress.title" = "Actualizando macGrid";
+"update.progress.version" = "macGrid %@";
+"update.progress.downloading" = "Descargando…";
+"update.progress.percent" = "Descargando… %d%%";
+"update.progress.verifying" = "Verificando la descarga…";
+"update.progress.installing" = "Instalando…";
+"update.installed.title" = "Actualización instalada";
+"update.installed.body" = "macGrid %@ está lista. Reinicia la app para empezar a usarla.";
+"update.restartNow" = "Reiniciar ahora";
+"update.failed.title" = "No se pudo actualizar";
+"update.error.notWritable" = "macGrid no puede actualizarse desde su ubicación actual. Muévelo a la carpeta Aplicaciones e inténtalo de nuevo.";
+"update.error.untrusted" = "Esta copia de macGrid no está firmada, así que no se puede comprobar que la actualización sea auténtica. Descárgala manualmente.";
+"update.error.download" = "No se pudo descargar la actualización. Revisa tu conexión e inténtalo de nuevo.";
+"update.error.checksum" = "El fichero descargado no coincide con el publicado y se ha descartado por seguridad. Inténtalo más tarde o descárgalo manualmente.";
+"update.error.signature" = "La actualización no está firmada por el mismo desarrollador, así que se ha descartado. Descárgala manualmente desde la web.";
+"update.error.install" = "No se pudo completar la instalación. Descarga la nueva versión manualmente.";

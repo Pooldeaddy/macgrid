@@ -40,9 +40,12 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
 - ⬜ **Decisión de clave.** Hoy el feed usa la **misma** clave pública que las licencias
   (`LicenseManager.publicKeyBase64`). Valorar una clave separada para el feed, para poder rotar
   una sin invalidar la otra (y sin dejar tirados a clientes con la pública antigua).
-- ⬜ **Fase 2 (descarga + verificar `sha256` + auto-reemplazo + relanzado).** Ya **desbloqueada**:
-  con Developer ID + notarización, una build firmada sí puede reemplazarse en marcha. Implementar
-  cuando la 1.1 firmada esté publicada y verificada.
+- ✅ **Fase 2 implementada** (`Updating/UpdateInstaller.swift`): descarga, verifica el `sha256`
+  del feed firmado, comprueba que la app descargada lleva **nuestro mismo Team ID** y hace un swap
+  atómico; después ofrece reiniciar. Verificado: la puerta de firma acepta la app real y rechaza
+  tanto una copia ad-hoc como otro Team ID; hash y montaje del DMG comprobados.
+- ⬜ **Probarla de punta a punta en vivo**: publicar una versión de prueba y actualizar desde la
+  anterior. El reemplazo y el relanzado solo se pueden validar así (no se simulan).
 
 ## 3. Licencias
 - ✅ Clave pública **real** embebida (`OOOG…`) y activación **online** contra

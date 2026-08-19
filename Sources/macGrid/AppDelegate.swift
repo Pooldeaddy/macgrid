@@ -9,6 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var permissionTimer: Timer?
     private var tapStarted = false
+    private var updateProgress: UpdateProgressWindowController?
+    private var updateInstaller: UpdateInstaller?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = StatusItemController()
@@ -144,23 +146,87 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var currentVersionString: String { UpdateManager.shared.currentVersion }
 
     private func presentUpdate(_ info: UpdateInfo) {
+        let canInstall = UpdateInstaller.canInstallInPlace
         let alert = NSAlert()
         alert.messageText = L("update.available.title")
         var body = Lf("update.available.body", info.version, currentVersionString)
         if let notes = info.notes, !notes.isEmpty { body += "\n\n" + notes }
         alert.informativeText = body
-        alert.addButton(withTitle: L("update.download"))
+        // In-place install when the bundle is replaceable and we can prove the
+        // download is ours; otherwise fall back to the manual download.
+        alert.addButton(withTitle: canInstall ? L("update.install") : L("update.download"))
         alert.addButton(withTitle: L("update.skip"))
         alert.addButton(withTitle: L("common.later"))
         NSApp.activate(ignoringOtherApps: true)
         switch alert.runModal() {
         case .alertFirstButtonReturn:
-            if let url = URL(string: info.url) { NSWorkspace.shared.open(url) }
+            if canInstall { startInstall(info) } else { openDownloadPage(info) }
         case .alertSecondButtonReturn:
             UpdateManager.shared.skip(info)
         default:
             break
         }
+    }
+
+    private func openDownloadPage(_ info: UpdateInfo) {
+        if let url = URL(string: info.url) { NSWorkspace.shared.open(url) }
+    }
+
+    private func startInstall(_ info: UpdateInfo) {
+        let progress = UpdateProgressWindowController(version: info.version)
+        let installer = UpdateInstaller()
+        updateProgress = progress
+        updateInstaller = installer
+        progress.onCancel = { [weak self] in
+            installer.cancel()
+            self?.dismissInstallUI()
+        }
+        progress.show()
+
+        installer.install(info, onStage: { [weak progress] stage in
+            progress?.update(stage)
+        }, completion: { [weak self] result in
+            guard let self else { return }
+            self.dismissInstallUI()
+            switch result {
+            case .success:
+                self.promptRestart(info)
+            case .failure(.cancelled):
+                break
+            case .failure(let problem):
+                self.reportInstallFailure(problem, info)
+            }
+        })
+    }
+
+    private func dismissInstallUI() {
+        updateProgress?.finish()
+        updateProgress = nil
+        updateInstaller = nil
+    }
+
+    /// The bundle on disk is already the new one; the running process is still
+    /// the old build, so restarting is what actually applies the update.
+    private func promptRestart(_ info: UpdateInfo) {
+        let alert = NSAlert()
+        alert.messageText = L("update.installed.title")
+        alert.informativeText = Lf("update.installed.body", info.version)
+        alert.addButton(withTitle: L("update.restartNow"))
+        alert.addButton(withTitle: L("common.later"))
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn {
+            UpdateInstaller.relaunch()
+        }
+    }
+
+    private func reportInstallFailure(_ problem: UpdateInstaller.Failure, _ info: UpdateInfo) {
+        let alert = NSAlert()
+        alert.messageText = L("update.failed.title")
+        alert.informativeText = problem.localizedMessage
+        alert.addButton(withTitle: L("update.download"))
+        alert.addButton(withTitle: L("common.later"))
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn { openDownloadPage(info) }
     }
 
     private func simpleAlert(_ title: String, _ body: String) {

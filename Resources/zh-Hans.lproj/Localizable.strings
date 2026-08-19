@@ -108,3 +108,22 @@
 /* Hotkey validation */
 "hotkey.needsModifier" = "请加上 ⌃、⌥ 或 ⌘（单独的按键在打字时会被触发）。";
 "hotkey.unavailable" = "该组合键已被系统或其他 App 占用。请换一个。";
+
+/* Auto-update (install) */
+"update.install" = "更新并安装";
+"update.progress.title" = "正在更新 macGrid";
+"update.progress.version" = "macGrid %@";
+"update.progress.downloading" = "正在下载…";
+"update.progress.percent" = "正在下载… %d%%";
+"update.progress.verifying" = "正在校验下载内容…";
+"update.progress.installing" = "正在安装…";
+"update.installed.title" = "更新已安装";
+"update.installed.body" = "macGrid %@ 已就绪。请重新启动 App 以开始使用。";
+"update.restartNow" = "立即重新启动";
+"update.failed.title" = "无法更新";
+"update.error.notWritable" = "macGrid 无法在当前位置自我更新。请将其移动到“应用程序”文件夹后重试。";
+"update.error.untrusted" = "此份 macGrid 未签名，无法验证更新是否可信。请手动下载。";
+"update.error.download" = "无法下载更新。请检查网络后重试。";
+"update.error.checksum" = "下载的文件与已发布的不一致，出于安全考虑已丢弃。请稍后重试或手动下载。";
+"update.error.signature" = "该更新并非由同一开发者签名，已被丢弃。请从官网手动下载。";
+"update.error.install" = "无法完成安装。请手动下载新版本。";

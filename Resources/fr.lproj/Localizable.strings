@@ -108,3 +108,22 @@
 /* Hotkey validation */
 "hotkey.needsModifier" = "Ajoutez ⌃, ⌥ ou ⌘ à la combinaison (une touche seule se déclencherait en tapant).";
 "hotkey.unavailable" = "Cette combinaison est déjà utilisée par le système ou une autre app. Essayez-en une autre.";
+
+/* Auto-update (install) */
+"update.install" = "Mettre à jour et installer";
+"update.progress.title" = "Mise à jour de macGrid";
+"update.progress.version" = "macGrid %@";
+"update.progress.downloading" = "Téléchargement…";
+"update.progress.percent" = "Téléchargement… %d%%";
+"update.progress.verifying" = "Vérification du téléchargement…";
+"update.progress.installing" = "Installation…";
+"update.installed.title" = "Mise à jour installée";
+"update.installed.body" = "macGrid %@ est prête. Redémarrez l’app pour l’utiliser.";
+"update.restartNow" = "Redémarrer maintenant";
+"update.failed.title" = "Mise à jour impossible";
+"update.error.notWritable" = "macGrid ne peut pas se mettre à jour depuis son emplacement actuel. Déplacez-le dans le dossier Applications et réessayez.";
+"update.error.untrusted" = "Cette copie de macGrid n’est pas signée : impossible de vérifier l’authenticité de la mise à jour. Téléchargez-la manuellement.";
+"update.error.download" = "Impossible de télécharger la mise à jour. Vérifiez votre connexion et réessayez.";
+"update.error.checksum" = "Le fichier téléchargé ne correspond pas à celui publié et a été écarté par sécurité. Réessayez plus tard ou téléchargez-le manuellement.";
+"update.error.signature" = "La mise à jour n’est pas signée par le même développeur : elle a été écartée. Téléchargez-la manuellement depuis le site.";
+"update.error.install" = "Impossible de terminer l’installation. Téléchargez la nouvelle version manuellement.";

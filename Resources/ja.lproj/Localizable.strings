@@ -108,3 +108,22 @@
 /* Hotkey validation */
 "hotkey.needsModifier" = "⌃、⌥、⌘ のいずれかを加えてください（単独のキーは入力中に反応します）。";
 "hotkey.unavailable" = "その組み合わせはシステムまたは他の App が使用中です。別のものをお試しください。";
+
+/* Auto-update (install) */
+"update.install" = "アップデートしてインストール";
+"update.progress.title" = "macGrid をアップデート中";
+"update.progress.version" = "macGrid %@";
+"update.progress.downloading" = "ダウンロード中…";
+"update.progress.percent" = "ダウンロード中… %d%%";
+"update.progress.verifying" = "ダウンロードを検証中…";
+"update.progress.installing" = "インストール中…";
+"update.installed.title" = "アップデートをインストールしました";
+"update.installed.body" = "macGrid %@ の準備ができました。App を再起動して使い始めてください。";
+"update.restartNow" = "今すぐ再起動";
+"update.failed.title" = "アップデートできませんでした";
+"update.error.notWritable" = "現在の場所からは macGrid を自動更新できません。「アプリケーション」フォルダに移動してから再度お試しください。";
+"update.error.untrusted" = "この macGrid は署名されていないため、アップデートの真正性を確認できません。手動でダウンロードしてください。";
+"update.error.download" = "アップデートをダウンロードできませんでした。接続を確認してもう一度お試しください。";
+"update.error.checksum" = "ダウンロードしたファイルが公開されているものと一致しないため、安全のため破棄しました。後でもう一度試すか、手動でダウンロードしてください。";
+"update.error.signature" = "このアップデートは同じ開発者による署名ではないため破棄しました。ウェブサイトから手動でダウンロードしてください。";
+"update.error.install" = "インストールを完了できませんでした。新しいバージョンを手動でダウンロードしてください。";
