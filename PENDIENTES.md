@@ -11,14 +11,13 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
 - ✅ **Cuenta Apple Developer + certificado.** *Developer ID Application: JOSE MANUEL MONTES
   MENDIA (39A739K44P)* instalado en el llavero. **Exporta un `.p12` de respaldo**: sin la clave
   privada no se puede volver a firmar con esa identidad.
-- 🟡 **Credenciales de notarización** (una vez, no se pueden automatizar desde aquí):
-  `xcrun notarytool store-credentials macGrid-notary --apple-id "tu@correo" --team-id "39A739K44P"`
-  (usa una **contraseña específica de app** de appleid.apple.com).
-- ⬜ **Publicar la 1.1 firmada y notarizada:** con `NOTARY_PROFILE=macGrid-notary`,
-  `./tools/publish-release.sh` ya delega en `release.sh` y verifica el ticket antes de subir.
+- ✅ **Credenciales de notarización** guardadas en el perfil `macGrid-notary`.
+- ✅ **1.1.1 publicada firmada y notarizada** (19-08-2026), verificada sobre el DMG descargado
+  de la web: ticket grapado, cadena Developer ID → Apple Root CA, Hardened Runtime, universal.
+  Publica siempre con `NOTARY_PROFILE=macGrid-notary ./tools/publish-release.sh`.
   Runbook: [`UPDATE_RELEASE.md`](UPDATE_RELEASE.md).
-  - Hasta entonces el DMG sale **ad-hoc** → Gatekeeper avisa en otros Macs (workaround manual:
-    `xattr -dr com.apple.quarantine /ruta/macGrid.app`). Sirve para pruebas, no para vender.
+  - ⚠️ Los entitlements **no pueden llevar comentarios XML**: codesign los parsea con AMFI y
+    falla con `AMFIUnserializeXML: syntax error`. El fichero debe quedarse en un dict vacío.
   - ⚠️ **Arquitectura:** `./build.sh release` compila **solo la arch nativa** (arm64 aquí), y un
     binario arm64 da **"no compatible"** en Macs Intel. Para repartir usa
     `./build.sh release universal` (arm64 + x86_64, necesita Xcode) o `./release.sh`.
@@ -36,8 +35,8 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
   del bundle al publicar. Contrato verificado extremo a extremo (firma, decodificación,
   comparación de versiones y rechazo de payload manipulado).
 - ✅ **Publicación:** `./tools/publish-release.sh "notas"` compila universal, empaqueta y sube.
-- ⬜ **Desplegar la web** con estos cambios: `git pull && npm ci && npm run db:init && npm run build`
-  y reiniciar. **`db:init` es imprescindible** (crea `releases.sha256` y `releases.min_system`).
+- ✅ **Web desplegada**: `/api/appcast` responde 200 con el sobre firmado y `/api/download`
+  sirve el DMG actual; el `sha256` anunciado coincide con el fichero servido.
 - ⬜ **Decisión de clave.** Hoy el feed usa la **misma** clave pública que las licencias
   (`LicenseManager.publicKeyBase64`). Valorar una clave separada para el feed, para poder rotar
   una sin invalidar la otra (y sin dejar tirados a clientes con la pública antigua).
@@ -52,15 +51,14 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
   (gitignored, nunca se commitea). Para emitir a mano con `./tools/issue-license.sh "Nombre" "email"`
   hay que tenerla aquí; en producción lo normal es firmar en el backend (la web) al confirmarse
   el pago. Generar par: `swift tools/GenerateKeys.swift`.
-- ⬜ Confirmar que **app y web comparten el mismo par Ed25519** (1:1) para que las licencias
-  validen en ambos lados.
+- ✅ **App y web comparten el mismo par Ed25519**: la firma del feed de producción valida
+  contra la clave pública incrustada en la app.
 
 ## 4. Versionado / release
 - ✅ **1.1** publicada en la web (subida a mano, ad-hoc): multiidioma + auto-update + macOS 11
   + universal.
-- ✅ Versión **1.1.1** en `Info.plist`: añade el arreglo del grabador de atajos y será la
-  primera **firmada y notarizada**.
-- ⬜ **Publicar la 1.1.1** y crear el tag `v1.1.1`. Runbook: [`UPDATE_RELEASE.md`](UPDATE_RELEASE.md).
+- ✅ **1.1.1 publicada y etiquetada `v1.1.1`**: arreglo del grabador de atajos y primera
+  versión **firmada y notarizada**.
 - Recordatorio: la versión del bundle y la etiqueta de la release deben **coincidir**, o la app
   avisará de una actualización disponible permanentemente.
 
