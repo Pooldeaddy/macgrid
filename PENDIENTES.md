@@ -8,19 +8,22 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
 ---
 
 ## 1. Firma y distribución del DMG
-- ⛔ **Developer ID + notarización.** Bloquea la distribución pública limpia **y** la fase 2 del
-  auto-update.
-  - Estado actual: no hay certificado *Developer ID Application* en esta máquina. El DMG sale
-    **ad-hoc y sin notarizar** → Gatekeeper lo bloquea en otros Macs (workaround manual:
+- ✅ **Cuenta Apple Developer + certificado.** *Developer ID Application: JOSE MANUEL MONTES
+  MENDIA (39A739K44P)* instalado en el llavero. **Exporta un `.p12` de respaldo**: sin la clave
+  privada no se puede volver a firmar con esa identidad.
+- 🟡 **Credenciales de notarización** (una vez, no se pueden automatizar desde aquí):
+  `xcrun notarytool store-credentials macGrid-notary --apple-id "tu@correo" --team-id "39A739K44P"`
+  (usa una **contraseña específica de app** de appleid.apple.com).
+- ⬜ **Publicar la 1.1 firmada y notarizada:** con `NOTARY_PROFILE=macGrid-notary`,
+  `./tools/publish-release.sh` ya delega en `release.sh` y verifica el ticket antes de subir.
+  Runbook: [`UPDATE_RELEASE.md`](UPDATE_RELEASE.md).
+  - Hasta entonces el DMG sale **ad-hoc** → Gatekeeper avisa en otros Macs (workaround manual:
     `xattr -dr com.apple.quarantine /ruta/macGrid.app`). Sirve para pruebas, no para vender.
   - ⚠️ **Arquitectura:** `./build.sh release` compila **solo la arch nativa** (arm64 aquí), y un
     binario arm64 da **"no compatible"** en Macs Intel. Para repartir usa
     `./build.sh release universal` (arm64 + x86_64, necesita Xcode) o `./release.sh`.
-  - Requisitos (una vez): membresía Apple Developer (99 $/año), certificado *Developer ID
-    Application* en el llavero, Xcode completo (build universal), credenciales de notarización:
-    `xcrun notarytool store-credentials macGrid-notary --apple-id … --team-id … --password …`.
-  - Publicar: `DEV_ID_APP="Developer ID Application: … (TEAMID)" NOTARY_PROFILE="macGrid-notary" ./release.sh`
-    (universal arm64+x86_64, firma con Hardened Runtime, notariza, staplea). Ya copia los `.lproj`.
+  - `release.sh` hace la cadena completa (universal arm64+x86_64, firma con Hardened Runtime,
+    DMG, notariza, staplea) y ya copia los `.lproj`. `publish-release.sh` lo invoca solo.
 
 ## 2. Autoactualización
 - ✅ **Fase 1 (comprobar + avisar).** `Updating/UpdateManager.swift` descarga un feed firmado
@@ -38,9 +41,9 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
 - ⬜ **Decisión de clave.** Hoy el feed usa la **misma** clave pública que las licencias
   (`LicenseManager.publicKeyBase64`). Valorar una clave separada para el feed, para poder rotar
   una sin invalidar la otra (y sin dejar tirados a clientes con la pública antigua).
-- ⛔ **Fase 2 (descarga + verificar `sha256` + auto-reemplazo + relanzado).** Depende del punto 1:
-  Gatekeeper bloquea que una app ad-hoc se reemplace sola en marcha. No implementar hasta tener
-  Developer ID + notarización.
+- ⬜ **Fase 2 (descarga + verificar `sha256` + auto-reemplazo + relanzado).** Ya **desbloqueada**:
+  con Developer ID + notarización, una build firmada sí puede reemplazarse en marcha. Implementar
+  cuando la 1.1 firmada esté publicada y verificada.
 
 ## 3. Licencias
 - ✅ Clave pública **real** embebida (`OOOG…`) y activación **online** contra

@@ -10,6 +10,14 @@
 #   ./tools/publish-release.sh                 # notes empty
 #   ./tools/publish-release.sh "Notas de la versión"
 #
+# SIGNING
+#   With a Developer ID certificate in the keychain AND NOTARY_PROFILE set, this
+#   publishes a SIGNED + NOTARIZED build (via release.sh) — no Gatekeeper warning
+#   for whoever downloads it. Otherwise it falls back to an ad-hoc build and says
+#   so. DEV_ID_APP is auto-detected from the keychain; override it if you have
+#   more than one identity.
+#     export NOTARY_PROFILE=macGrid-notary
+#
 # CREDENTIALS (admin panel user; never hardcode them)
 #   export MACGRID_ADMIN_USER=tu_usuario
 #   export MACGRID_ADMIN_PASS='tu_contraseña'     # omit to be prompted
@@ -22,9 +30,25 @@ DMG="$ROOT/dist/macGrid.dmg"
 WEB="${MACGRID_WEB:-https://macgrid.codingvibe.es}"
 NOTES="${1:-}"
 
-# ── 1. Build universal (arm64 + x86_64) so it also runs on Intel Macs ─────────
-echo "▶ 1/5  Build universal"
-"$ROOT/build.sh" release universal >/dev/null
+# Prefer a real Developer ID identity; fall back to ad-hoc if there is none.
+if [ -z "${DEV_ID_APP:-}" ]; then
+    DEV_ID_APP="$(security find-identity -v -p codesigning 2>/dev/null \
+        | grep "Developer ID Application" | head -1 | sed -E 's/.*"(.*)"/\1/')"
+fi
+SIGNED=0
+if [ -n "${DEV_ID_APP:-}" ] && [ -n "${NOTARY_PROFILE:-}" ]; then SIGNED=1; fi
+
+# ── 1. Build (+ sign and notarize when we can) ───────────────────────────────
+if [ "$SIGNED" = "1" ]; then
+    echo "▶ 1/5  Build universal + firma + notarización"
+    echo "   identidad: $DEV_ID_APP"
+    # release.sh does the whole chain and leaves the DMG at $DMG.
+    DEV_ID_APP="$DEV_ID_APP" NOTARY_PROFILE="$NOTARY_PROFILE" "$ROOT/release.sh"
+else
+    echo "▶ 1/5  Build universal (ad-hoc)"
+    "$ROOT/build.sh" release universal >/dev/null
+fi
+
 ARCHS="$(lipo -archs "$APP/Contents/MacOS/macGrid")"
 case "$ARCHS" in
     *arm64*x86_64*|*x86_64*arm64*) ;;
@@ -38,16 +62,23 @@ VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIS
 MIN_SYSTEM="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$PLIST")"
 echo "▶ 2/5  Versión $VERSION (macOS $MIN_SYSTEM+)"
 
-# ── 3. Package the DMG ───────────────────────────────────────────────────────
-echo "▶ 3/5  Empaquetar DMG"
-rm -f "$DMG"
-hdiutil create -volname "macGrid" -srcfolder "$APP" -ov -format UDZO "$DMG" >/dev/null
-echo "   $(du -h "$DMG" | cut -f1)  sha256 $(shasum -a 256 "$DMG" | cut -c1-16)…"
-
-# Warn (don't block): an unsigned build works, but users hit Gatekeeper.
-if ! codesign -dv "$APP" 2>&1 | grep -q "Authority=Developer ID"; then
-    echo "   ⚠️  Firma ad-hoc / sin notarizar: Gatekeeper avisará a quien lo descargue."
+# ── 3. Package the DMG (release.sh already made it when signing) ─────────────
+if [ "$SIGNED" = "1" ]; then
+    echo "▶ 3/5  DMG firmado y notarizado"
+    # Refuse to publish something that claims to be notarized but isn't stapled.
+    if ! xcrun stapler validate "$DMG" >/dev/null 2>&1; then
+        echo "❌ El DMG no tiene el ticket de notarización grapado. Abortando."
+        exit 1
+    fi
+    echo "   ✓ ticket grapado"
+else
+    echo "▶ 3/5  Empaquetar DMG (ad-hoc)"
+    rm -f "$DMG"
+    hdiutil create -volname "macGrid" -srcfolder "$APP" -ov -format UDZO "$DMG" >/dev/null
+    echo "   ⚠️  Sin firmar/notarizar: Gatekeeper avisará a quien lo descargue."
+    echo "      Para publicar firmado: export NOTARY_PROFILE=macGrid-notary"
 fi
+echo "   $(du -h "$DMG" | cut -f1)  sha256 $(shasum -a 256 "$DMG" | cut -c1-16)…"
 
 # ── 4. Log in to the admin API ───────────────────────────────────────────────
 : "${MACGRID_ADMIN_USER:?Define MACGRID_ADMIN_USER (usuario del panel admin)}"

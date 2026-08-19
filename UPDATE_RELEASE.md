@@ -71,12 +71,22 @@ git commit -am "Versión 1.2" && git push origin main
 ```bash
 cd /Users/JoseManuel/DEV/GitHub/macgrid-app
 export MACGRID_ADMIN_USER=tu_usuario          # el del panel /admin
+export NOTARY_PROFILE=macGrid-notary          # publica firmado + notarizado
 ./tools/publish-release.sh "Notas de la versión"
 ```
 
 Pide la contraseña por consola (no queda en el historial). Hace, en orden: compila
-**universal** (arm64 + x86_64, y aborta si no lo consigue) → lee versión y macOS mínimo del
-bundle → empaqueta el DMG → hace login → lo sube como release **actual**.
+**universal** (arm64 + x86_64, y aborta si no lo consigue) → **firma y notariza** → lee
+versión y macOS mínimo del bundle → comprueba el ticket → hace login → lo sube como release
+**actual**.
+
+**Con `NOTARY_PROFILE` definido** y un certificado *Developer ID Application* en el llavero
+(se detecta solo; usa `DEV_ID_APP` para forzar otro), delega en `release.sh` y publica una
+build **firmada y notarizada**: sin avisos de Gatekeeper. Antes de subir verifica que el
+ticket está grapado, y aborta si no lo está.
+
+**Sin `NOTARY_PROFILE`** hace una build ad-hoc y lo avisa por consola. Sirve para pruebas,
+no para lo que publiques de cara al público.
 
 Las credenciales son las mismas con las que entras a `https://macgrid.codingvibe.es/admin`
 (usuarios de `admin_users`, creados con `npm run create-admin`). No están en el repo a
@@ -161,9 +171,13 @@ nunca va hacia atrás). Para forzar una regresión hay que publicar una versión
 
 ## Avisos
 
-- **Firma.** Mientras las builds sean **ad-hoc y sin notarizar**, quien descargue verá el
-  aviso de Gatekeeper. La solución real es Developer ID + notarización, con `./release.sh`
-  → [`PENDIENTES.md`](PENDIENTES.md).
+- **Firma.** Publica siempre con `NOTARY_PROFILE` definido. Una build ad-hoc funciona, pero
+  quien la descargue verá el aviso de Gatekeeper (a veces con el texto engañoso *"está
+  dañado"*, que en realidad es la cuarentena). Preparación única de las credenciales:
+  `xcrun notarytool store-credentials macGrid-notary --apple-id "tu@correo" --team-id "TEAMID"`
+  (la contraseña es una **específica de app**, no la de tu Apple ID).
+- **Guarda el certificado.** Si pierdes la clave privada del *Developer ID Application* no
+  puedes volver a firmar con esa identidad. Expórtala como `.p12` desde Acceso a Llaveros.
 - **Universal siempre.** `./build.sh release` (sin `universal`) compila **solo tu
   arquitectura**; un DMG solo-arm64 da "no compatible" en Macs Intel.
 - **Integridad.** El `sha256` lo calcula el servidor sobre los bytes que guarda; nunca se
