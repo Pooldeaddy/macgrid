@@ -24,7 +24,17 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
   - `release.sh` hace la cadena completa (universal arm64+x86_64, firma con Hardened Runtime,
     DMG, notariza, staplea) y ya copia los `.lproj`. `publish-release.sh` lo invoca solo.
 
-## 2. Autoactualización
+## 2. Seguridad del event tap
+- ✅ **Arreglada la congelación de ratón y teclado al revocar Accesibilidad en caliente.** `stop()`
+  no invalidaba el `CFMachPort`: el puerto seguía registrado sin nadie atendiéndolo y cada evento
+  del sistema se bloqueaba hasta su timeout. Verificado: tras `stop()` el puerto queda inválido.
+- ✅ Defensa en profundidad: watchdog que expulsa el tap si un callback tarda > 0,3 s dos veces,
+  estado de confianza cacheado (nada de IPC dentro del callback) y desmontaje al terminar.
+- ⬜ **Mejora pendiente (reducir superficie):** hoy la máscara incluye `keyDown` **siempre**, solo
+  para detectar ⎋. Escuchar el teclado únicamente mientras hay una sesión de rejilla activa
+  reduciría a la mitad el alcance de cualquier fallo futuro.
+
+## 3. Autoactualización
 - ✅ **Fase 1 (comprobar + avisar).** `Updating/UpdateManager.swift` descarga un feed firmado
   Ed25519, compara versión y `minSystem`, avisa de nueva versión y abre el DMG para instalación
   manual. Menú "Buscar actualizaciones…" + chequeo silencioso al arrancar (throttle 24 h) +
@@ -47,7 +57,7 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
 - ⬜ **Probarla de punta a punta en vivo**: publicar una versión de prueba y actualizar desde la
   anterior. El reemplazo y el relanzado solo se pueden validar así (no se simulan).
 
-## 3. Licencias
+## 4. Licencias
 - ✅ Clave pública **real** embebida (`OOOG…`) y activación **online** contra
   `https://macgrid.codingvibe.es` (`apiBaseURL`, `storeURL` ya configuradas).
 - 🟡 **Clave privada de firma.** `tools/.license-private-key.txt` **no está en esta máquina**
@@ -57,7 +67,7 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
 - ✅ **App y web comparten el mismo par Ed25519**: la firma del feed de producción valida
   contra la clave pública incrustada en la app.
 
-## 4. Identidad de la app
+## 5. Identidad de la app
 - ✅ Bundle ID **`es.codingvibe.macGrid`** desde la 1.2.0 (antes `com.mosaico.macGrid`), alineado
   con el dominio del producto. `LegacyMigration` arrastra ajustes y licencia del dominio anterior;
   verificado migrando 15 claves reales, licencia incluida.
@@ -67,7 +77,7 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
 - ⚠️ En macOS 13+ puede quedar una entrada huérfana del arranque al inicio con el ID antiguo;
   se quita desde Ajustes del Sistema › Elementos de inicio.
 
-## 5. Versionado / release
+## 6. Versionado / release
 - ✅ **1.1** publicada en la web (subida a mano, ad-hoc): multiidioma + auto-update + macOS 11
   + universal.
 - ✅ **1.1.1 publicada y etiquetada `v1.1.1`**: arreglo del grabador de atajos y primera
@@ -77,7 +87,7 @@ Guía técnica del proyecto: [`CLAUDE.md`](CLAUDE.md). Distribución detallada: 
 - Recordatorio: la versión del bundle y la etiqueta de la release deben **coincidir**, o la app
   avisará de una actualización disponible permanentemente.
 
-## 6. i18n (mantenimiento continuo)
+## 7. i18n (mantenimiento continuo)
 - Al añadir **cualquier** texto de UI: añadir la clave a los **7** `.strings`
   (es, en, fr, de, zh-Hans, ja, ar) y usar `L()`/`Lf()`/`Lplural()`. Nunca hardcodear.
   Detalle en [`CLAUDE.md` › Idiomas](CLAUDE.md).

@@ -25,6 +25,17 @@ final class MouseTapController {
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
 
+    /// Cached trust state. NEVER ask tccd (`AXIsProcessTrusted`) from inside the
+    /// callback: it is an IPC that can itself stall, and we are sitting in the
+    /// system-wide input path. The permission monitor pushes changes in here.
+    private var trusted = true
+
+    /// If one callback takes longer than this we consider ourselves unfit to stay
+    /// in the input path. The system's own tap timeout is ~1 s, and by then every
+    /// event is already stuttering, so we bail out well before it.
+    private static let callbackBudget: CFTimeInterval = 0.3
+    private var slowCallbacks = 0
+
     private let escapeKeyCode: Int64 = 53
 
     /// Tags events we synthesise ourselves so the tap passes them straight
@@ -90,15 +101,40 @@ final class MouseTapController {
         return true
     }
 
+    /// Tears the tap down completely.
+    ///
+    /// Invalidating the mach port is NOT optional: dropping the run loop source
+    /// alone leaves the port registered with the window server with nobody
+    /// answering it, so every system event stalls on its timeout — mouse and
+    /// keyboard included. That is a system-wide input freeze caused by us.
     func stop() {
         if let tap = eventTap {
             CGEvent.tapEnable(tap: tap, enable: false)
+            CFMachPortInvalidate(tap)          // ← the port must leave the input path
         }
         if let source = runLoopSource {
             CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
+            CFRunLoopSourceInvalidate(source)
         }
         eventTap = nil
         runLoopSource = nil
+        slowCallbacks = 0
+    }
+
+    /// Called by the permission monitor. Losing the permission ejects us from the
+    /// input path immediately instead of waiting for an event to notice.
+    func setTrusted(_ value: Bool) {
+        trusted = value
+        if !value { stop() }
+    }
+
+    /// Leaves the input path *right now* (safe to call from inside the callback)
+    /// and finishes the teardown on the main thread, where releasing the port is
+    /// safe. Events flow normally again from the moment the tap is disabled.
+    private func eject(reason: String) {
+        if let tap = eventTap { CGEvent.tapEnable(tap: tap, enable: false) }
+        NSLog("macGrid: event tap ejected from the input path (\(reason))")
+        DispatchQueue.main.async { [weak self] in self?.stop() }
     }
 
     /// Re-enable after macOS disables the tap (timeout / user input storm) —
@@ -107,22 +143,33 @@ final class MouseTapController {
     /// into the global input path: every system event would then stall on the
     /// tap's ~1s timeout, freezing all input. In that case we tear the tap down
     /// instead; the app re-creates it when the permission is granted again.
-    private func reEnableIfNeeded(_ type: CGEventType) {
+    private func reEnableIfNeeded(_ type: CGEventType) -> Bool {
         guard type == .tapDisabledByTimeout || type == .tapDisabledByUserInput,
-              let tap = eventTap else { return }
-        if AXIsProcessTrusted() {
+              let tap = eventTap else { return false }
+        // A timeout means we already stalled the input path once. Re-arm only if
+        // we are still trusted AND it has not become a habit.
+        if trusted && slowCallbacks == 0 {
             CGEvent.tapEnable(tap: tap, enable: true)
         } else {
-            // Defer teardown so we don't release the CFMachPort from inside its
-            // own callback.
-            DispatchQueue.main.async { [weak self] in self?.stop() }
+            eject(reason: trusted ? "repeated timeouts" : "permission revoked")
         }
+        return true
     }
 
     // MARK: - Event routing
 
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
-        reEnableIfNeeded(type)
+        if reEnableIfNeeded(type) { return nil }
+
+        // Permission can be revoked at any moment; get out before doing work that
+        // would now hang on failing Accessibility calls.
+        guard trusted else {
+            eject(reason: "not trusted")
+            return Unmanaged.passUnretained(event)
+        }
+
+        let started = CACurrentMediaTime()
+        defer { noteCallbackDuration(CACurrentMediaTime() - started) }
 
         // Never re-process our own synthetic events.
         if event.getIntegerValueField(.eventSourceUserData) == Self.syntheticMarker {
@@ -165,6 +212,19 @@ final class MouseTapController {
         default:
             return pass()
         }
+    }
+
+    /// Watchdog: a slow callback means we are delaying everyone's input. One
+    /// hiccup is tolerated (a busy app answering Accessibility late); two in a
+    /// row and we remove ourselves rather than keep degrading the whole system.
+    private func noteCallbackDuration(_ elapsed: CFTimeInterval) {
+        guard elapsed > Self.callbackBudget else {
+            slowCallbacks = 0
+            return
+        }
+        slowCallbacks += 1
+        NSLog("macGrid: slow event-tap callback (\(Int(elapsed * 1000)) ms)")
+        if slowCallbacks >= 2 { eject(reason: "callback too slow") }
     }
 
     /// Maps `CGEventFlags` to the device-independent `NSEvent.ModifierFlags`.

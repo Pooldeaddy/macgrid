@@ -97,11 +97,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Reconciles engine state with the current permission.
     private func syncPermissionState() {
         let trusted = AccessibilityManager.isTrusted
+        session.setTrusted(trusted)   // ejects the tap right away when revoked
         if trusted && !tapStarted {
             startEngine()
         } else if !trusted && tapStarted {
             stopEngine()
         }
+    }
+
+    /// Leave no tap behind on a clean quit: an orphaned mach port still in the
+    /// window server's input path is what freezes mouse and keyboard.
+    func applicationWillTerminate(_ notification: Notification) {
+        session.stop()
     }
 
     // MARK: - Settings

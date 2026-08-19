@@ -54,6 +54,22 @@ Sources/macGrid/
 tools/                            Icono, claves/licencias y publish-release.sh (publicar)
 ```
 
+## Event tap — seguridad (CRÍTICO)
+La app instala un `CGEventTap` **activo** (`.defaultTap`) en el camino de entrada de **todo el
+sistema**. Un fallo aquí deja al usuario sin ratón ni teclado. Reglas:
+- **`stop()` DEBE invalidar el `CFMachPort`** (`CFMachPortInvalidate`), no solo quitar el run
+  loop source. Si no, el puerto sigue registrado en el servidor de ventanas sin nadie que lo
+  atienda y **cada evento se bloquea** hasta agotar su timeout: congelación total de la entrada.
+- **Nunca llamar a `AXIsProcessTrusted()` (ni a nada que haga IPC) dentro del callback**: es una
+  llamada a tccd que puede tardar. El estado de confianza va cacheado (`setTrusted`), empujado
+  desde el monitor de permisos.
+- **Watchdog**: si un callback tarda > 0,3 s dos veces seguidas, el tap se **auto-expulsa**
+  (`eject`): desactiva síncronamente y desmonta en main. Preferimos perder los gestos a degradar
+  la entrada de todo el sistema.
+- Al revocar el permiso en caliente hay que salir del camino **ya**, sin esperar al siguiente
+  evento: `syncPermissionState` empuja `setTrusted(false)`.
+- `applicationWillTerminate` desmonta el tap: no dejar puertos huérfanos al salir.
+
 ## Coordenadas (crítico)
 **Cocoa** = origen abajo-izquierda (NSScreen/NSWindow). **Quartz/AX** = origen arriba-izquierda
 (CGEvent, AXUIElement). Conversión centralizada en `Model/CoordinateSpace.swift`. Se dibuja en

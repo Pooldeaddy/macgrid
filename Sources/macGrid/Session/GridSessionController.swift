@@ -83,6 +83,14 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         overlay.refresh()
     }
 
+    /// Pushes the Accessibility trust state down to the tap. Losing it must eject
+    /// us from the input path immediately — waiting for the next event would mean
+    /// doing Accessibility work that now only times out, while every click and
+    /// keystroke in the system waits behind us.
+    func setTrusted(_ trusted: Bool) {
+        mouseTap.setTrusted(trusted)
+    }
+
     // MARK: - Keyboard mode
 
     private func toggleKeyboardSession() {
