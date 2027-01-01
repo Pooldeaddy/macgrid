@@ -8,7 +8,6 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     var onOpenSettings: (() -> Void)?
     var onToggleEnabled: (() -> Void)?
-    var onOpenLicense: (() -> Void)?
     var onCheckForUpdates: (() -> Void)?
 
     override init() {
@@ -29,12 +28,6 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         header.isEnabled = false
         menu.addItem(header)
 
-        let licenseStatus = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-        licenseStatus.isEnabled = false
-        licenseStatus.tag = 110
-        menu.addItem(licenseStatus)
-        menu.addItem(item(L("common.buy"), #selector(buy), tag: 111))
-        menu.addItem(item(L("menu.license"), #selector(openLicense)))
         menu.addItem(.separator())
 
         menu.addItem(item(L("menu.enabled"), #selector(toggleEnabled), tag: 100))
@@ -78,25 +71,6 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.item(withTag: 100)?.state = settings.enabled ? .on : .off
         menu.item(withTag: 102)?.state = LoginItem.isEnabled ? .on : .off
 
-        // License status line + "Buy" visibility.
-        if let statusItem = menu.item(withTag: 110) {
-            switch LicenseManager.shared.status {
-            case .licensed(let name):
-                statusItem.title = Lf("license.menu.active", name)
-            case .trial(let days):
-                statusItem.title = Lplural("license.menu.trial", days)
-            case .expired:
-                statusItem.title = L("license.menu.expired")
-            case .blocked:
-                statusItem.title = L("license.menu.blocked")
-            }
-        }
-        if case .licensed = LicenseManager.shared.status {
-            menu.item(withTag: 111)?.isHidden = true
-        } else {
-            menu.item(withTag: 111)?.isHidden = false
-        }
-
         // Tick the preset matching the current grid size (if any).
         if let gridSubmenu = menu.items.first(where: { $0.title == L("menu.grid.size") })?.submenu {
             for mi in gridSubmenu.items where mi.tag == 200 {
@@ -131,16 +105,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         onOpenSettings?()
     }
 
-    @objc private func openLicense() {
-        onOpenLicense?()
-    }
-
     @objc private func checkForUpdates() {
         onCheckForUpdates?()
-    }
-
-    @objc private func buy() {
-        NSWorkspace.shared.open(LicenseManager.storeURL)
     }
 
     @objc private func setPreset(_ sender: NSMenuItem) {

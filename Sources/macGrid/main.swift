@@ -1,7 +1,8 @@
 import AppKit
 
 // The bundle identifier changed, which moves the UserDefaults domain: carry the
-// previous settings and license over before anything reads them.
+// previous settings over before anything reads them. Also drops the data that
+// the old paid versions left behind.
 LegacyMigration.runIfNeeded()
 
 let app = NSApplication.shared

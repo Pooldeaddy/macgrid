@@ -1,11 +1,9 @@
 /* Common */
-"common.buy" = "Comprar macGrid…";
 "common.later" = "Más tarde";
 "common.apply" = "Aplicar";
 "common.cancel" = "Cancelar";
 
 /* Menu bar */
-"menu.license" = "Licencia…";
 "menu.enabled" = "Activado";
 "menu.grantAccessibility" = "Conceder permiso de Accesibilidad…";
 "menu.accessibilityGranted" = "Permiso de Accesibilidad concedido ✓";
@@ -14,11 +12,6 @@
 "menu.loginItem" = "Arrancar al iniciar sesión";
 "menu.settings" = "Ajustes…";
 "menu.quit" = "Salir de macGrid";
-
-/* License status (menu) */
-"license.menu.active" = "Licencia activa — %@";
-"license.menu.expired" = "Prueba caducada";
-"license.menu.blocked" = "Licencia bloqueada";
 
 /* Custom grid dialog */
 "grid.custom.title" = "Tamaño de rejilla personalizado";
@@ -30,12 +23,6 @@
 "alert.accessibility.title" = "macGrid necesita permiso de Accesibilidad";
 "alert.accessibility.body" = "Para poder mover y redimensionar las ventanas de otras aplicaciones, concede acceso a macGrid en Ajustes del Sistema › Privacidad y seguridad › Accesibilidad.\n\nmacGrid empezará a funcionar automáticamente en cuanto lo concedas.";
 "alert.accessibility.open" = "Abrir Ajustes";
-
-/* License alerts */
-"alert.invalidLicense.title" = "macGrid: licencia no válida";
-"alert.enterLicense" = "Introducir licencia…";
-"alert.trialExpired.title" = "La prueba de macGrid ha caducado";
-"alert.trialExpired.body" = "Activa una licencia para seguir usando los gestos de rejilla y el ajuste a bordes.";
 
 /* Settings window */
 "settings.window.title" = "Ajustes de macGrid";
@@ -75,24 +62,6 @@
 /* Hotkey recorder */
 "hotkey.recording" = "Pulsa una combinación…";
 
-/* License window */
-"license.window.title" = "Licencia de macGrid";
-"license.window.hint" = "Pega aquí tu clave de licencia y pulsa Activar. La compra te la envía por correo.";
-"license.window.activate" = "Activar";
-"license.window.remove" = "Quitar licencia";
-"license.window.active" = "✓ Licencia activa — %@";
-"license.window.expired" = "Prueba caducada — activa una licencia para seguir usando macGrid";
-"license.result.verifying" = "Verificando…";
-"license.result.success" = "¡Licencia activada! Gracias.";
-"license.result.invalidKey" = "La clave no es válida. Revisa que la copiaste completa.";
-"license.result.revoked" = "Esta licencia ha sido revocada.";
-"license.result.deviceLimit" = "Límite de dispositivos alcanzado (%d/%d). Desactiva uno desde tu cuenta para continuar.";
-"license.result.notFound" = "Licencia no encontrada.";
-"license.result.network" = "No se pudo contactar con el servidor. Revisa tu conexión e inténtalo de nuevo.";
-"license.result.removed" = "Licencia eliminada (vuelves al modo prueba).";
-"license.blocked.deauthorized" = "Este equipo ya no está autorizado. Vuelve a activarlo.";
-"license.blocked.invalid" = "Esta licencia no es válida en este equipo.";
-
 /* Updates */
 "common.ok" = "Aceptar";
 "menu.checkUpdates" = "Buscar actualizaciones…";
@@ -125,5 +94,5 @@
 "update.error.untrusted" = "Esta copia de macGrid no está firmada, así que no se puede comprobar que la actualización sea auténtica. Descárgala manualmente.";
 "update.error.download" = "No se pudo descargar la actualización. Revisa tu conexión e inténtalo de nuevo.";
 "update.error.checksum" = "El fichero descargado no coincide con el publicado y se ha descartado por seguridad. Inténtalo más tarde o descárgalo manualmente.";
-"update.error.signature" = "La actualización no está firmada por el mismo desarrollador, así que se ha descartado. Descárgala manualmente desde la web.";
+"update.error.signature" = "La actualización no está firmada por el mismo desarrollador, así que se ha descartado. Descárgala manualmente desde GitHub.";
 "update.error.install" = "No se pudo completar la instalación. Descarga la nueva versión manualmente.";

@@ -5,7 +5,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let session = GridSessionController()
     private var statusItem: StatusItemController!
     private var settingsWindow: SettingsWindowController?
-    private var licenseWindow: LicenseWindowController?
 
     private var permissionTimer: Timer?
     private var tapStarted = false
@@ -16,16 +15,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = StatusItemController()
         statusItem.onOpenSettings = { [weak self] in self?.openSettings() }
         statusItem.onToggleEnabled = { [weak self] in self?.session.reloadConfiguration() }
-        statusItem.onOpenLicense = { [weak self] in self?.openLicense() }
         statusItem.onCheckForUpdates = { [weak self] in self?.checkForUpdates(userInitiated: true) }
 
-        LicenseManager.shared.revalidate() // re-check with the server (async, offline-safe)
         UpdateManager.shared.checkInBackground { [weak self] info in self?.presentUpdate(info) }
-        switch LicenseManager.shared.status {
-        case .expired: notifyTrialExpired()
-        case .blocked(let reason): notifyBlocked(reason)
-        default: break
-        }
 
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(settingsChanged),
@@ -122,13 +114,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             settingsWindow = SettingsWindowController()
         }
         settingsWindow?.showWindow()
-    }
-
-    private func openLicense() {
-        if licenseWindow == nil {
-            licenseWindow = LicenseWindowController()
-        }
-        licenseWindow?.showWindow()
     }
 
     // MARK: - Updates
@@ -243,33 +228,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: L("common.ok"))
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
-    }
-
-    private func notifyBlocked(_ reason: String) {
-        let alert = NSAlert()
-        alert.messageText = L("alert.invalidLicense.title")
-        alert.informativeText = reason
-        alert.addButton(withTitle: L("alert.enterLicense"))
-        alert.addButton(withTitle: L("common.later"))
-        NSApp.activate(ignoringOtherApps: true)
-        if alert.runModal() == .alertFirstButtonReturn { openLicense() }
-    }
-
-    private func notifyTrialExpired() {
-        let alert = NSAlert()
-        alert.messageText = L("alert.trialExpired.title")
-        alert.informativeText = L("alert.trialExpired.body")
-        alert.addButton(withTitle: L("common.buy"))
-        alert.addButton(withTitle: L("alert.enterLicense"))
-        alert.addButton(withTitle: L("common.later"))
-        NSApp.activate(ignoringOtherApps: true)
-        switch alert.runModal() {
-        case .alertFirstButtonReturn:
-            NSWorkspace.shared.open(LicenseManager.storeURL)
-        case .alertSecondButtonReturn:
-            openLicense()
-        default:
-            break
-        }
     }
 }

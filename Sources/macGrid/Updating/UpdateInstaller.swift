@@ -2,15 +2,15 @@ import AppKit
 import CryptoKit
 import Security
 
-/// Downloads a signed update, verifies it and swaps the running bundle in place.
+/// Downloads an update, verifies it and swaps the running bundle in place.
 ///
 /// Trust chain, in order:
-///  1. The feed is signed with Ed25519 and carries the DMG's `sha256`, so a
-///     compromised download host can't substitute the file — the digest wouldn't
-///     match, and forging one would need the private key.
-///  2. The staged copy must be signed by the **same team** as the running app
-///     before anything is replaced. Even if everything else failed, macGrid
-///     never overwrites itself with a bundle that isn't ours.
+///  1. The feed carries the DMG's `sha256`, which catches corrupt or partial
+///     downloads. It is not a proof of origin: the feed is not signed.
+///  2. The staged copy must be macGrid, signed by the **same team** as the
+///     running app, and be the version the feed announced. This is the real
+///     gate: macGrid never overwrites itself with a bundle that isn't ours, nor
+///     with an older build passed off as new.
 ///
 /// Replacing the bundle keeps the Accessibility (TCC) grant because the
 /// designated requirement of a Developer ID build is `identifier + team`, which
@@ -131,7 +131,7 @@ final class UpdateInstaller: NSObject {
             finish(.failure(.download)); return
         }
 
-        // 1. Digest must match what the *signed* feed advertised.
+        // 1. Digest must match what the feed advertised.
         stage(.verifying)
         if let expected = info.sha256, !expected.isEmpty {
             guard let actual = Self.sha256(of: dmg),
@@ -173,7 +173,8 @@ final class UpdateInstaller: NSObject {
         guard let ourTeam = Self.teamIdentifier(of: bundleURL) else {
             finish(.failure(.untrusted)); return
         }
-        guard Self.isValid(staged, signedBy: ourTeam) else {
+        guard Self.isValid(staged, signedBy: ourTeam),
+              Self.version(of: staged) == info.version else {
             finish(.failure(.signature)); return
         }
 
@@ -210,13 +211,20 @@ final class UpdateInstaller: NSObject {
         return dict[kSecCodeInfoTeamIdentifier as String] as? String
     }
 
-    /// Full signature validation against "signed by Apple-anchored cert of <team>".
+    /// Read from disk (not `Bundle`, which caches by path).
+    private static func version(of app: URL) -> String? {
+        let plist = app.appendingPathComponent("Contents/Info.plist")
+        return NSDictionary(contentsOf: plist)?["CFBundleShortVersionString"] as? String
+    }
+
+    /// Full signature validation against "macGrid, signed by Apple-anchored cert of <team>".
     private static func isValid(_ url: URL, signedBy team: String) -> Bool {
         var staticCode: SecStaticCode?
         guard SecStaticCodeCreateWithPath(url as CFURL, [], &staticCode) == errSecSuccess,
               let code = staticCode else { return false }
         var requirement: SecRequirement?
-        let text = "anchor apple generic and certificate leaf[subject.OU] = \"\(team)\"" as CFString
+        guard let identifier = Bundle.main.bundleIdentifier else { return false }
+        let text = "identifier \"\(identifier)\" and anchor apple generic and certificate leaf[subject.OU] = \"\(team)\"" as CFString
         guard SecRequirementCreateWithString(text, [], &requirement) == errSecSuccess,
               let req = requirement else { return false }
         return SecStaticCodeCheckValidity(code,

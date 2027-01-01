@@ -1,31 +1,30 @@
 import AppKit
-import CryptoKit
 
-/// Signed description of the latest available build. The web delivers it as
-/// `base64url(json).base64url(ed25519sig)` — the very same envelope as a
-/// license key — so it verifies against the embedded public key with the
-/// existing crypto. Sign it with `tools/.license-private-key.txt`.
+/// Description of the latest build: the `update.json` that
+/// `tools/publish-release.sh` attaches to every GitHub release.
+///
+/// The feed itself is not signed. What proves an update is ours is the Developer
+/// ID signature of the downloaded app, checked by `UpdateInstaller` before
+/// anything is replaced.
 struct UpdateInfo: Codable {
     let product: String      // must be "macGrid"
     let version: String      // marketing version, e.g. "0.2.0"
     let minSystem: String    // minimum macOS, e.g. "11.0"
     let url: String          // DMG download URL
-    let sha256: String?      // lowercase hex of the DMG (for the future installer)
+    let sha256: String?      // lowercase hex of the DMG
     let notes: String?       // short inline release notes
     let filename: String?    // suggested file name, e.g. "macGrid-0.2.0.dmg"
 }
 
-/// Checks a signed update feed and reports whether a newer, runnable build
-/// exists. This stage only fetches + verifies + notifies; the user installs by
-/// downloading the DMG. The silent download → verify sha256 → self-replace →
-/// relaunch step is future work and needs a Developer ID-signed, notarized
-/// build (Gatekeeper blocks replacing an ad-hoc app in place).
+/// Checks the update feed and reports whether a newer, runnable build exists.
+/// Installing it is `UpdateInstaller`'s job.
 final class UpdateManager {
     static let shared = UpdateManager()
 
-    /// Signed feed URL, served by the web from its current release.
-    static let feedURL = LicenseManager.apiBaseURL + "/api/appcast"
-    var isConfigured: Bool { !UpdateManager.feedURL.contains("TU-") }
+    /// GitHub redirects `latest/download` to the asset of the newest published
+    /// release (drafts and pre-releases are ignored).
+    static let feedURL = URL(string:
+        "https://github.com/Pooldeaddy/macgrid/releases/latest/download/update.json")!
 
     enum CheckResult {
         case upToDate
@@ -49,27 +48,21 @@ final class UpdateManager {
     /// Throttled, silent launch check. Calls `onUpdate` only for a newer build
     /// the user hasn't chosen to skip.
     func checkInBackground(onUpdate: @escaping (UpdateInfo) -> Void) {
-        guard isConfigured else { return }
         let last = defaults.double(forKey: Keys.lastCheck)
         guard Date().timeIntervalSince1970 - last >= minCheckInterval else { return }
         check(userInitiated: false) { if case .update(let info) = $0 { onUpdate(info) } }
     }
 
-    /// Fetch the feed, verify it and report on the main thread. A user-initiated
+    /// Fetch the feed and report on the main thread. A user-initiated
     /// check ignores the "skip this version" preference.
     func check(userInitiated: Bool, completion: @escaping (CheckResult) -> Void) {
-        guard isConfigured, let url = URL(string: UpdateManager.feedURL) else {
-            completion(.error); return
-        }
-        var req = URLRequest(url: url)
+        var req = URLRequest(url: UpdateManager.feedURL)
         req.timeoutInterval = 10
         req.cachePolicy = .reloadIgnoringLocalCacheData
         URLSession.shared.dataTask(with: req) { [weak self] data, _, error in
             guard let self else { return }
             func done(_ r: CheckResult) { DispatchQueue.main.async { completion(r) } }
-            guard error == nil, let data,
-                  let feed = String(data: data, encoding: .utf8),
-                  let info = self.verify(feed) else { done(.error); return }
+            guard error == nil, let data, let info = self.parse(data) else { done(.error); return }
             self.defaults.set(Date().timeIntervalSince1970, forKey: Keys.lastCheck)
             guard self.isNewer(info.version, than: self.currentVersion),
                   self.systemMeets(info.minSystem) else { done(.upToDate); return }
@@ -85,18 +78,12 @@ final class UpdateManager {
         defaults.set(info.version, forKey: Keys.skippedVersion)
     }
 
-    // MARK: - Verification (Ed25519, same envelope as a license)
+    // MARK: - Parsing
 
-    private func verify(_ feed: String) -> UpdateInfo? {
-        let parts = feed.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: ".")
-        guard parts.count == 2,
-              let payloadData = Data(base64URLEncoded: String(parts[0])),
-              let signature = Data(base64URLEncoded: String(parts[1])),
-              let pubData = Data(base64Encoded: LicenseManager.publicKeyBase64),
-              let publicKey = try? Curve25519.Signing.PublicKey(rawRepresentation: pubData),
-              publicKey.isValidSignature(signature, for: payloadData),
-              let info = try? JSONDecoder().decode(UpdateInfo.self, from: payloadData),
-              info.product == "macGrid" else {
+    private func parse(_ feed: Data) -> UpdateInfo? {
+        guard let info = try? JSONDecoder().decode(UpdateInfo.self, from: feed),
+              info.product == "macGrid",
+              URL(string: info.url)?.scheme == "https" else {
             return nil
         }
         return info

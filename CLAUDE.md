@@ -5,8 +5,8 @@ Tareas abiertas / lo que falta para producción: [`PENDIENTES.md`](PENDIENTES.md
 
 ## Qué es
 Utilidad macOS de **barra de menús** (Swift + AppKit, sin dependencias) para redimensionar
-ventanas con una **rejilla** + **snap a bordes** (Aero) + **licencia** (prueba + Ed25519).
-Web de ventas/licencias en repo aparte: `../macGrid-web` (Next.js + Postgres).
+ventanas con una **rejilla** + **snap a bordes** (Aero). **Gratuita** desde la 1.3.0: sin
+licencias, sin web y sin servidor propio; se distribuye y actualiza por GitHub Releases.
 
 ## Comandos (usar exactamente así)
 - **Compilar/chequear errores (rápido):** `DEVELOPER_DIR=/Library/Developer/CommandLineTools swift build -c debug`
@@ -16,12 +16,11 @@ Web de ventas/licencias en repo aparte: `../macGrid-web` (Next.js + Postgres).
 - **Relanzar para probar:** `pkill -x macGrid; open dist/macGrid.app`
 - **Regenerar icono:** `./tools/make-icon.sh` (edita `tools/GenerateIcon.swift`)
 - **Release firmado/notarizado:** `./release.sh` (requiere Developer ID + Xcode)
-- **Publicar versión en la web:** `./tools/publish-release.sh "notas"` → compila universal,
-  empaqueta el DMG y lo sube como release **actual** (la sirve `/api/download` y la anuncia
-  `/api/appcast`). Necesita `MACGRID_ADMIN_USER` (y pide la contraseña si no está en el entorno).
-  Proceso completo (subir versión, desplegar, comprobar): [`UPDATE_RELEASE.md`](UPDATE_RELEASE.md).
-  **Regla de oro:** la versión del bundle y la etiqueta publicada en la web deben coincidir,
-  o la app avisará de una actualización disponible de forma permanente.
+- **Publicar versión:** `./tools/publish-release.sh "notas"` → firma, notariza y crea la release
+  de GitHub con el DMG y `update.json`. Necesita `NOTARY_PROFILE` y `gh` con sesión iniciada.
+  Proceso completo (subir versión, publicar, comprobar): [`UPDATE_RELEASE.md`](UPDATE_RELEASE.md).
+  **Regla de oro:** la versión del bundle y la de `update.json` deben coincidir, o la app
+  avisará de una actualización que nunca podrá instalar. El script lo garantiza.
 
 ## Entorno / gotchas
 - Hay **Xcode completo con licencia aceptada**, pero para builds normales usa `DEVELOPER_DIR=CLT`
@@ -31,14 +30,15 @@ Web de ventas/licencias en repo aparte: `../macGrid-web` (Next.js + Postgres).
 - App **LSUIElement** (sin icono en Dock). Necesita **permiso de Accesibilidad** (AXUIElement) para mover ventanas.
 - **Bundle ID** = `es.codingvibe.macGrid` (era `com.mosaico.macGrid` hasta la 1.1.1). Es la clave
   del dominio de UserDefaults, del label del LaunchAgent y de la identidad TCC: **no cambiarlo**
-  sin una migración. `Settings/LegacyMigration.swift` arrastra los ajustes y la licencia del
-  dominio antiguo (se ejecuta desde `main.swift`, antes de que nada lea preferencias).
+  sin una migración. `Settings/LegacyMigration.swift` arrastra los ajustes del dominio
+  antiguo y borra los datos de las versiones de pago, ≤ 1.2.1 (`license.*`, `trial.json`). Se
+  ejecuta desde `main.swift`, antes de que nada lea preferencias.
 - Swift tools 5.9, **language mode v5**. No usar API de PackageDescription 6.
 
 ## Arquitectura (no re-explorar)
 ```
 Sources/macGrid/
-  main.swift, AppDelegate.swift   Bootstrap, permiso, revalida licencia al arrancar
+  main.swift, AppDelegate.swift   Bootstrap, permiso, avisos de actualización
   Settings/                       Settings (UserDefaults) + NSColor+Hex + LegacyMigration
   Model/                          CoordinateSpace (Cocoa↔Quartz), GridGeometry (celdas)
   Overlay/                        Ventanas overlay por pantalla + dibujo de la rejilla
@@ -47,11 +47,10 @@ Sources/macGrid/
   Session/                        GridSessionController: orquesta gestos, snap y live-resize
   Snap/                           SnapZone + SnapPreviewController (arrastre a bordes)
   MenuBar/                        StatusItem, SettingsWindow, KeyRecorder
-  Licensing/                      LicenseManager (trial+Ed25519+online), DeviceIdentity, LicenseWindow
-  Updating/                       UpdateManager (feed firmado Ed25519) + UpdateInstaller
+  Updating/                       UpdateManager (update.json de GitHub) + UpdateInstaller
                                   (descarga, verifica sha256+firma, swap atómico) + progreso
   Autostart/                      LoginItem (SMAppService en 13+, LaunchAgent per-user en 11–12)
-tools/                            Icono, claves/licencias y publish-release.sh (publicar)
+tools/                            Icono, check-taps.sh y publish-release.sh (publicar)
 ```
 
 ## Event tap — seguridad (CRÍTICO)
@@ -84,60 +83,39 @@ coords locales del overlay; las ventanas se posicionan en Quartz.
 - Snap: arrastrar barra de título a borde/esquina → mitades/cuartos/maximizar/centrar.
 - `liveResize` (ajuste) aplica en vivo (coalesced, off-main) o solo al soltar.
 
-## Licencia
-- Prueba 14 días + claves **Ed25519 offline**; activación **online** (límite dispositivos + revocación)
-  contra la web. En `Licensing/LicenseManager.swift` ya están puestas la clave pública **real**
-  (`publicKeyBase64`, compartida con `UpdateManager`), `apiBaseURL` y `storeURL` (`macgrid.codingvibe.es`).
-- Emitir a mano: `./tools/issue-license.sh "Nombre" "email"`. Generar par: `swift tools/GenerateKeys.swift`.
-  La privada vive en `tools/.license-private-key.txt` (**gitignored, NUNCA commitear**; no está en
-  esta máquina — ver [`PENDIENTES.md`](PENDIENTES.md)).
-
 ## Versión mínima de macOS
 - Objetivo: **macOS 11 (Big Sur)**. Declarado en `Package.swift` (`.macOS(.v11)`) e
-  `Info.plist` (`LSMinimumSystemVersion` = 11.0). Solo dos APIs obligaban a 13/12 y tienen
+  `Info.plist` (`LSMinimumSystemVersion` = 11.0). Solo una API obligaba a 13 y tiene
   fallback: `LoginItem` usa `SMAppService` en 13+ y un **LaunchAgent per-user**
-  (`~/Library/LaunchAgents`) en 11–12; `DeviceIdentity` usa `kIOMainPortDefault` (12+) con
-  fallback a `kIOMasterPortDefault` en 11. El resto (CryptoKit/Ed25519, event tap, SF Symbols)
-  ya era compatible con 11.
+  (`~/Library/LaunchAgents`) en 11–12.
 
 ## Actualizaciones
-- `Updating/UpdateManager.swift`: descarga un **feed firmado** (mismo sobre Ed25519 que las
-  licencias: `base64url(json).base64url(firma)`, verificado con `LicenseManager.publicKeyBase64`),
-  compara versión y `minSystem`, y **avisa** de nueva versión (descarga manual del DMG). Throttle
-  24 h + comprobación manual desde el menú; "omitir versión" persistente.
-- `feedURL` = `LicenseManager.apiBaseURL + "/api/appcast"` (ya activo). Lo sirve la web desde su
-  release actual; payload `{product,version,minSystem,url,sha256,notes?,filename?}`.
-- Publicar nueva versión: `./tools/publish-release.sh` (ver Comandos). La web calcula el `sha256`.
-- **Fase 2 (instalación en el sitio)**: `Updating/UpdateInstaller.swift` descarga el DMG,
-  comprueba el `sha256` que anuncia el feed firmado, lo monta, copia la app con `ditto`,
-  **verifica que está firmada por nuestro mismo Team ID** y solo entonces hace el swap atómico
+- `Updating/UpdateManager.swift` lee `update.json` de la última release
+  (`github.com/Pooldeaddy/macgrid/releases/latest/download/update.json`), compara versión y
+  `minSystem` y avisa. Throttle 24 h + comprobación manual desde el menú; "omitir versión"
+  persistente. Payload: `{product,version,minSystem,url,sha256,notes?,filename?}`.
+- El repo tiene que ser **público**: los assets de uno privado exigen sesión y la app daría error.
+- `Updating/UpdateInstaller.swift` descarga el DMG, comprueba el `sha256`, lo monta, copia la app
+  con `ditto`, **verifica identificador, Team ID y versión** y solo entonces hace el swap atómico
   (`replaceItemAt`); luego ofrece reiniciar. Cualquier fallo cae a la descarga manual.
   Requiere que el bundle sea escribible y que la app corra **firmada con Developer ID**
   (si no, `canInstallInPlace` es false y se ofrece la descarga manual).
+- El feed **no va firmado**: la garantía de origen es la firma Developer ID. No relajar esa
+  comprobación.
 - **Permiso de Accesibilidad y actualizaciones**: TCC ata el permiso al *designated requirement*.
   Con Developer ID es `identifier + team`, **estable entre versiones**, así que el permiso
   sobrevive a la actualización. Con firma ad-hoc el requirement es el **cdhash** del binario, que
   cambia en cada build: de ahí que antes hubiera que quitar y volver a añadir la app a mano.
 
-## Web (repo aparte `../macGrid-web`)
-Next.js + Postgres, **self-hosted** (systemd; se actualiza con `git pull` + `npm run db:init`
-+ `npm run build`). Firma con la pareja Ed25519 de la clave pública de la app. Endpoints:
-`/api/contact`, `/api/validate` (activar/check), `/api/download` (DMG actual),
-`/api/appcast` (feed de updates firmado), `/api/admin/*` (protegido por **cookie de sesión
-firmada** con `AUTH_SECRET`, no Basic Auth). Ver su propio README.
-
 ## Idiomas (i18n)
 - App **localizada** en: es (base), en, fr, de, zh-Hans, ja, ar. Sigue el idioma del sistema
   automáticamente (sin selector en la app).
-- Cadenas en `Resources/<lang>.lproj/Localizable.strings` (+ `.stringsdict` para el plural de
-  "días restantes", necesario p. ej. en árabe). `Info.plist` declara `CFBundleLocalizations`.
-- En código usa los helpers de `Sources/macGrid/Localization.swift`: `L("clave")`,
-  `Lf("clave", args…)` (formato con `%@`/`%d`), `Lplural("clave", n)` (plural stringsdict).
+- Cadenas en `Resources/<lang>.lproj/Localizable.strings`. `Info.plist` declara `CFBundleLocalizations`.
+- En código usa los helpers de `Sources/macGrid/Localization.swift`: `L("clave")` y
+  `Lf("clave", args…)` (formato con `%@`/`%d`).
   **Nunca** dejes texto de UI hardcodeado: añade la clave a los 7 `.strings`.
 - `build.sh` copia los `*.lproj` al bundle. `swift build` los ignora (están fuera de `Sources/`);
   al correr el binario pelado sin bundle verás las claves crudas — usa siempre `dist/macGrid.app`.
-- Razones de bloqueo de licencia: se guarda un **código** en UserDefaults y se traduce al mostrar
-  (ver `LicenseManager.localizedBlockReason()`), no la cadena ya traducida.
 
 ## Convenciones
 - UI **localizada** vía `L()` (ver i18n); comentarios de código concisos en inglés (como el existente).

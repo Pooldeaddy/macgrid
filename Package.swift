@@ -14,8 +14,7 @@ let package = Package(
                 .linkedFramework("AppKit"),
                 .linkedFramework("Carbon"),
                 .linkedFramework("ApplicationServices"),
-                .linkedFramework("ServiceManagement"),
-                .linkedFramework("IOKit")
+                .linkedFramework("ServiceManagement")
             ]
         )
     ]

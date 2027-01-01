@@ -1,11 +1,9 @@
 /* Common */
-"common.buy" = "macGrid を購入…";
 "common.later" = "あとで";
 "common.apply" = "適用";
 "common.cancel" = "キャンセル";
 
 /* Menu bar */
-"menu.license" = "ライセンス…";
 "menu.enabled" = "有効";
 "menu.grantAccessibility" = "アクセシビリティ権限を許可…";
 "menu.accessibilityGranted" = "アクセシビリティ権限を許可済み ✓";
@@ -14,11 +12,6 @@
 "menu.loginItem" = "ログイン時に起動";
 "menu.settings" = "設定…";
 "menu.quit" = "macGrid を終了";
-
-/* License status (menu) */
-"license.menu.active" = "ライセンス有効 — %@";
-"license.menu.expired" = "試用期間終了";
-"license.menu.blocked" = "ライセンスがブロックされました";
 
 /* Custom grid dialog */
 "grid.custom.title" = "カスタムグリッドのサイズ";
@@ -30,12 +23,6 @@
 "alert.accessibility.title" = "macGrid にはアクセシビリティ権限が必要です";
 "alert.accessibility.body" = "他の App のウインドウを移動・サイズ変更するには、「システム設定 › プライバシーとセキュリティ › アクセシビリティ」で macGrid へのアクセスを許可してください。\n\n許可するとすぐに macGrid が自動的に動作します。";
 "alert.accessibility.open" = "設定を開く";
-
-/* License alerts */
-"alert.invalidLicense.title" = "macGrid：無効なライセンス";
-"alert.enterLicense" = "ライセンスを入力…";
-"alert.trialExpired.title" = "macGrid の試用期間が終了しました";
-"alert.trialExpired.body" = "グリッドジェスチャと端へのスナップを引き続き使うには、ライセンスをアクティベートしてください。";
 
 /* Settings window */
 "settings.window.title" = "macGrid 設定";
@@ -75,24 +62,6 @@
 /* Hotkey recorder */
 "hotkey.recording" = "組み合わせを押してください…";
 
-/* License window */
-"license.window.title" = "macGrid ライセンス";
-"license.window.hint" = "ここにライセンスキーを貼り付けて「アクティベート」を押してください。購入内容はメールで送られます。";
-"license.window.activate" = "アクティベート";
-"license.window.remove" = "ライセンスを削除";
-"license.window.active" = "✓ ライセンス有効 — %@";
-"license.window.expired" = "試用期間終了 — macGrid を使い続けるにはライセンスをアクティベートしてください";
-"license.result.verifying" = "確認中…";
-"license.result.success" = "ライセンスをアクティベートしました！ありがとうございます。";
-"license.result.invalidKey" = "キーが無効です。すべて正しくコピーしたか確認してください。";
-"license.result.revoked" = "このライセンスは取り消されました。";
-"license.result.deviceLimit" = "デバイス数の上限に達しました（%d/%d）。続けるにはアカウントで 1 台を解除してください。";
-"license.result.notFound" = "ライセンスが見つかりません。";
-"license.result.network" = "サーバに接続できませんでした。接続を確認してもう一度お試しください。";
-"license.result.removed" = "ライセンスを削除しました（試用モードに戻ります）。";
-"license.blocked.deauthorized" = "このデバイスは認証されていません。もう一度アクティベートしてください。";
-"license.blocked.invalid" = "このライセンスはこのデバイスでは無効です。";
-
 /* Updates */
 "common.ok" = "OK";
 "menu.checkUpdates" = "アップデートを確認…";
@@ -125,5 +94,5 @@
 "update.error.untrusted" = "この macGrid は署名されていないため、アップデートの真正性を確認できません。手動でダウンロードしてください。";
 "update.error.download" = "アップデートをダウンロードできませんでした。接続を確認してもう一度お試しください。";
 "update.error.checksum" = "ダウンロードしたファイルが公開されているものと一致しないため、安全のため破棄しました。後でもう一度試すか、手動でダウンロードしてください。";
-"update.error.signature" = "このアップデートは同じ開発者による署名ではないため破棄しました。ウェブサイトから手動でダウンロードしてください。";
+"update.error.signature" = "このアップデートは同じ開発者による署名ではないため破棄しました。GitHubから手動でダウンロードしてください。";
 "update.error.install" = "インストールを完了できませんでした。新しいバージョンを手動でダウンロードしてください。";

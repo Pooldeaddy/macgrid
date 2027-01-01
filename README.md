@@ -8,6 +8,13 @@ App de barra de menús (sin icono en el Dock), escrita en **Swift + AppKit** nat
 dependencias externas. Usa la **Accessibility API** para mover ventanas de otras apps
 (igual que Rectangle o Magnet). Requiere **macOS 11 (Big Sur) o superior**.
 
+**Es gratuita**: sin pagos, sin registro, sin claves y sin límite de tiempo.
+
+## Descargar
+
+Baja el DMG de la [última versión](https://github.com/Pooldeaddy/macgrid/releases/latest),
+ábrelo y arrastra macGrid a **Aplicaciones**. Funciona en Apple Silicon e Intel.
+
 ## Cómo funciona
 
 Dos formas de invocar la rejilla — ambas activas a la vez:
@@ -71,12 +78,11 @@ Idioma y región › (ajuste por app).
 
 ## Actualizaciones
 
-Desde el menú de la barra → **Buscar actualizaciones…**. La app compara con un feed
-firmado (Ed25519, misma clave que las licencias) y avisa si hay una versión nueva. La
-descarga/instalación automática está en desarrollo (ver [`PENDIENTES.md`](PENDIENTES.md)).
+Desde el menú de la barra → **Buscar actualizaciones…** (también lo comprueba sola una vez al
+día). macGrid consulta la última release de este repositorio y, si hay una versión nueva, la
+descarga, comprueba que está firmada por el mismo desarrollador, la instala y ofrece reiniciar.
 
-Para **publicar** una versión nueva (subir el número, compilar universal y subirla a la
-web), sigue el runbook: [`UPDATE_RELEASE.md`](UPDATE_RELEASE.md).
+Para **publicar** una versión nueva, sigue [`UPDATE_RELEASE.md`](UPDATE_RELEASE.md).
 
 ## Permiso de Accesibilidad
 
@@ -113,37 +119,6 @@ swift build && .build/debug/macGrid
 > aceptado la licencia de Xcode. Si tienes Xcode con licencia aceptada puedes exportar tu
 > propio `DEVELOPER_DIR` o borrar esa línea.
 
-## Licencias (pago único, offline)
-
-macGrid incluye una capa de licencia con **prueba de 14 días** y **claves perpetuas**
-verificadas **sin servidor** con firma **Ed25519** (clave pública incrustada en la app).
-
-- Durante la prueba y con licencia activa, todo funciona. Al caducar la prueba sin licencia,
-  los gestos/snap se desactivan hasta activar una clave.
-- Estado y activación: icono de la barra ▦ › **Licencia…** / **Comprar macGrid…**.
-
-> **Ya configurado**: la clave pública de producción, `apiBaseURL` y `storeURL`
-> (`macgrid.codingvibe.es`) están puestas en `LicenseManager`. Lo de abajo solo hace falta si
-> algún día **rotas** el par de claves — y entonces habría que reemitir las licencias ya
-> vendidas y actualizar la web a la vez (ver [`PENDIENTES.md`](PENDIENTES.md)).
-
-Flujo de claves (herramientas en `tools/`):
-
-```bash
-# 1) Generar TU par de claves de producción (una vez). Guarda la privada en secreto.
-swift tools/GenerateKeys.swift
-#    → pega la PUBLIC_KEY_BASE64 en LicenseManager.publicKeyBase64
-#    → la web usa la privada en LICENSE_PRIVATE_KEY (deben ser pareja 1:1)
-
-# 2) Emitir una licencia (en producción esto lo hace tu servidor con el webhook de compra)
-swift tools/GenerateLicense.swift "<privateKeyBase64>" "Nombre Cliente" "email@cliente.com"
-#    → devuelve la clave de licencia que el cliente pega en la app
-```
-
-> La clave **privada nunca** se sube al repo (`tools/.license-private-key.txt` está en
-> `.gitignore`). Lo habitual es firmar las licencias en tu backend/tienda
-> (Lemon Squeezy/Paddle) al confirmarse el pago.
-
 ## Distribución (para que funcione en cualquier Mac)
 
 El `build.sh` genera una app firmada **ad-hoc**: perfecta para desarrollo en tu propio
@@ -174,7 +149,7 @@ NOTARY_PROFILE="macGrid-notary" \
 
 > La **Mac App Store no es una opción** para esta app: el sandbox prohíbe controlar
 > ventanas de otras aplicaciones, que es justo lo que hace macGrid. La vía correcta es
-> **Developer ID + notarización** (distribución directa, p. ej. un DMG en tu web/GitHub).
+> **Developer ID + notarización** (distribución directa, un DMG en GitHub Releases).
 
 ### Nota sobre la firma y el permiso
 
@@ -196,14 +171,12 @@ Sources/macGrid/
   Input/                        CGEventTap (ratón) + Carbon hotkey (teclado)
   Session/                      GridSessionController: orquesta ambos modos
   MenuBar/                      Barra de menús, ventana de Ajustes, grabador de atajo
-  Licensing/                    Prueba + claves Ed25519 (offline) + activación online
-  Updating/                     Comprobación de nuevas versiones (feed firmado)
+  Updating/                     Busca e instala nuevas versiones (GitHub Releases)
   Autostart/                    Arranque al inicio (SMAppService 13+, LaunchAgent 11–12)
-  Localization.swift            Helpers L()/Lf()/Lplural(); cadenas en Resources/*.lproj
+  Localization.swift            Helpers L()/Lf(); cadenas en Resources/*.lproj
 ```
 
-Cadenas de UI localizadas en `Resources/<idioma>.lproj/Localizable.strings` (+ `.stringsdict`
-para plurales). `build.sh`/`release.sh` copian los `.lproj` al bundle.
+Cadenas de UI localizadas en `Resources/<idioma>.lproj/Localizable.strings`. `build.sh`/`release.sh` copian los `.lproj` al bundle.
 
 **Sistemas de coordenadas**: macOS mezcla Cocoa (origen abajo-izquierda) y Quartz/AX
 (origen arriba-izquierda). `Model/CoordinateSpace.swift` centraliza las conversiones; el
@@ -212,12 +185,11 @@ coordenadas Quartz.
 
 ## Estado
 
-Versión **1.1** — funcional. Incluye licencia (prueba + Ed25519 + activación online),
-**7 idiomas**, soporte de **macOS 11 (Big Sur)+**, builds **universales** (Apple Silicon e
-Intel) y **comprobación de actualizaciones** (avisa; la auto-instalación está en desarrollo).
+Versión **1.3.0** — gratuita, en **7 idiomas**, para **macOS 11 (Big Sur)+**, con binario
+**universal** (Apple Silicon e Intel) y **actualización automática** desde GitHub.
 
-Publicar una versión: [`UPDATE_RELEASE.md`](UPDATE_RELEASE.md). Tareas abiertas y pasos de
-producción: [`PENDIENTES.md`](PENDIENTES.md).
+Publicar una versión: [`UPDATE_RELEASE.md`](UPDATE_RELEASE.md). Tareas abiertas:
+[`PENDIENTES.md`](PENDIENTES.md).
 
 Ideas para siguientes iteraciones: presets de disposición por teclado (mitades/tercios),
 historial de deshacer, temas guardables, ajuste fino al soltar.

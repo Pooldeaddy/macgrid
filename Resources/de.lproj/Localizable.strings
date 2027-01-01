@@ -1,11 +1,9 @@
 /* Common */
-"common.buy" = "macGrid kaufen…";
 "common.later" = "Später";
 "common.apply" = "Anwenden";
 "common.cancel" = "Abbrechen";
 
 /* Menu bar */
-"menu.license" = "Lizenz…";
 "menu.enabled" = "Aktiviert";
 "menu.grantAccessibility" = "Bedienungshilfen-Zugriff erlauben…";
 "menu.accessibilityGranted" = "Bedienungshilfen-Zugriff erteilt ✓";
@@ -14,11 +12,6 @@
 "menu.loginItem" = "Bei der Anmeldung starten";
 "menu.settings" = "Einstellungen…";
 "menu.quit" = "macGrid beenden";
-
-/* License status (menu) */
-"license.menu.active" = "Lizenz aktiv — %@";
-"license.menu.expired" = "Testphase abgelaufen";
-"license.menu.blocked" = "Lizenz gesperrt";
 
 /* Custom grid dialog */
 "grid.custom.title" = "Benutzerdefinierte Rastergröße";
@@ -30,12 +23,6 @@
 "alert.accessibility.title" = "macGrid benötigt Bedienungshilfen-Zugriff";
 "alert.accessibility.body" = "Um Fenster anderer Apps zu bewegen und in der Größe zu ändern, erlaube macGrid den Zugriff unter Systemeinstellungen › Datenschutz & Sicherheit › Bedienungshilfen.\n\nmacGrid funktioniert automatisch, sobald du den Zugriff erteilt hast.";
 "alert.accessibility.open" = "Einstellungen öffnen";
-
-/* License alerts */
-"alert.invalidLicense.title" = "macGrid: ungültige Lizenz";
-"alert.enterLicense" = "Lizenz eingeben…";
-"alert.trialExpired.title" = "Deine macGrid-Testphase ist abgelaufen";
-"alert.trialExpired.body" = "Aktiviere eine Lizenz, um Raster-Gesten und das Andocken an Ränder weiter zu nutzen.";
 
 /* Settings window */
 "settings.window.title" = "macGrid-Einstellungen";
@@ -75,24 +62,6 @@
 /* Hotkey recorder */
 "hotkey.recording" = "Drücke eine Kombination…";
 
-/* License window */
-"license.window.title" = "macGrid-Lizenz";
-"license.window.hint" = "Füge hier deinen Lizenzschlüssel ein und klicke auf Aktivieren. Dein Kauf wird dir per E-Mail zugesendet.";
-"license.window.activate" = "Aktivieren";
-"license.window.remove" = "Lizenz entfernen";
-"license.window.active" = "✓ Lizenz aktiv — %@";
-"license.window.expired" = "Testphase abgelaufen — aktiviere eine Lizenz, um macGrid weiter zu nutzen";
-"license.result.verifying" = "Überprüfung…";
-"license.result.success" = "Lizenz aktiviert! Vielen Dank.";
-"license.result.invalidKey" = "Der Schlüssel ist ungültig. Prüfe, ob du ihn vollständig kopiert hast.";
-"license.result.revoked" = "Diese Lizenz wurde widerrufen.";
-"license.result.deviceLimit" = "Gerätelimit erreicht (%d/%d). Deaktiviere eines in deinem Konto, um fortzufahren.";
-"license.result.notFound" = "Lizenz nicht gefunden.";
-"license.result.network" = "Server nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.";
-"license.result.removed" = "Lizenz entfernt (zurück im Testmodus).";
-"license.blocked.deauthorized" = "Dieses Gerät ist nicht mehr autorisiert. Aktiviere es erneut.";
-"license.blocked.invalid" = "Diese Lizenz ist auf diesem Gerät nicht gültig.";
-
 /* Updates */
 "common.ok" = "OK";
 "menu.checkUpdates" = "Nach Updates suchen…";
@@ -125,5 +94,5 @@
 "update.error.untrusted" = "Diese Kopie von macGrid ist nicht signiert, daher lässt sich die Echtheit des Updates nicht prüfen. Bitte lade es manuell herunter.";
 "update.error.download" = "Das Update konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.";
 "update.error.checksum" = "Die geladene Datei stimmt nicht mit der veröffentlichten überein und wurde sicherheitshalber verworfen. Versuche es später oder lade sie manuell.";
-"update.error.signature" = "Das Update ist nicht vom selben Entwickler signiert und wurde verworfen. Bitte lade es manuell von der Website.";
+"update.error.signature" = "Das Update ist nicht vom selben Entwickler signiert und wurde verworfen. Bitte lade es manuell von GitHub.";
 "update.error.install" = "Die Installation konnte nicht abgeschlossen werden. Bitte lade die neue Version manuell herunter.";
