@@ -23,6 +23,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private func buildMenu() -> NSMenu {
         let menu = NSMenu()
         menu.delegate = self
+        menu.autoenablesItems = false // otherwise AppKit ignores our isEnabled
 
         let header = NSMenuItem(title: "macGrid", action: nil, keyEquivalent: "")
         header.isEnabled = false

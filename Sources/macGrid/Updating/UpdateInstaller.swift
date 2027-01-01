@@ -54,6 +54,9 @@ final class UpdateInstaller: NSObject {
     private var info: UpdateInfo?
     private var onStage: ((Stage) -> Void)?
     private var onFinish: ((Result<Void, Failure>) -> Void)?
+    /// `finish` and `cancel` arrive from different threads.
+    private let lock = NSLock()
+    private var cancelled = false
 
     // MARK: - Entry point
 
@@ -98,13 +101,16 @@ final class UpdateInstaller: NSObject {
     }
 
     func cancel() {
+        lock.lock(); cancelled = true; lock.unlock()
         downloadTask?.cancel()
         finish(.failure(.cancelled))
     }
 
     private func finish(_ result: Result<Void, Failure>) {
+        lock.lock()
         let handler = onFinish
         onFinish = nil
+        lock.unlock()
         session?.invalidateAndCancel()
         session = nil
         DispatchQueue.main.async { handler?(result) }
@@ -122,7 +128,7 @@ final class UpdateInstaller: NSObject {
         // The temporary file disappears when the delegate returns, so move it first.
         let work = FileManager.default.temporaryDirectory
             .appendingPathComponent("macGrid-update-\(UUID().uuidString)", isDirectory: true)
-        let dmg = work.appendingPathComponent(info.filename ?? "macGrid.dmg")
+        let dmg = work.appendingPathComponent("macGrid.dmg")
         defer { try? FileManager.default.removeItem(at: work) }
         do {
             try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
@@ -178,7 +184,9 @@ final class UpdateInstaller: NSObject {
             finish(.failure(.signature)); return
         }
 
-        // 5. Atomic swap.
+        // 5. Atomic swap, unless the user backed out while we were verifying.
+        lock.lock(); let stop = cancelled; lock.unlock()
+        if stop { return }
         do {
             _ = try fm.replaceItemAt(bundleURL, withItemAt: staged,
                                      backupItemName: nil, options: [])
@@ -300,6 +308,10 @@ extension UpdateInstaller: URLSessionDownloadDelegate {
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,
                     didFinishDownloadingTo location: URL) {
         // Runs on a background queue; the file is gone once we return.
+        // An error page also "downloads" fine: don't mistake it for a bad DMG.
+        if let http = downloadTask.response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            finish(.failure(.download)); return
+        }
         process(downloadedTo: location)
     }
 

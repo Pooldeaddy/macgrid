@@ -7,7 +7,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: SettingsWindowController?
 
     private var permissionTimer: Timer?
-    private var tapStarted = false
+    private var updateTimer: Timer?
+    /// Version already swapped on disk, waiting for a restart.
+    private var installedVersion: String?
     private var updateProgress: UpdateProgressWindowController?
     private var updateInstaller: UpdateInstaller?
 
@@ -17,7 +19,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.onToggleEnabled = { [weak self] in self?.session.reloadConfiguration() }
         statusItem.onCheckForUpdates = { [weak self] in self?.checkForUpdates(userInitiated: true) }
 
-        UpdateManager.shared.checkInBackground { [weak self] info in self?.presentUpdate(info) }
+        // macGrid runs for weeks as a login item, so checking only at launch isn't
+        // enough. UpdateManager limits the actual requests to one a day.
+        checkForUpdatesInBackground()
+        let timer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
+            self?.checkForUpdatesInBackground()
+        }
+        timer.tolerance = 600
+        updateTimer = timer
 
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(settingsChanged),
@@ -25,7 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                                object: nil)
 
         if AccessibilityManager.isTrusted {
-            startEngine()
+            session.start()
         } else {
             promptForAccessibility()
         }
@@ -33,12 +42,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: - Engine start / permission
-
-    private func startEngine() {
-        guard !tapStarted else { return }
-        tapStarted = true
-        session.start()
-    }
 
     private func promptForAccessibility() {
         AccessibilityManager.requestPermission()
@@ -52,12 +55,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
            let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
             NSWorkspace.shared.open(url)
         }
-    }
-
-    private func stopEngine() {
-        guard tapStarted else { return }
-        tapStarted = false
-        session.stop()
     }
 
     /// Watches for Accessibility permission being granted or revoked *while the
@@ -90,10 +87,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func syncPermissionState() {
         let trusted = AccessibilityManager.isTrusted
         session.setTrusted(trusted)   // ejects the tap right away when revoked
-        if trusted && !tapStarted {
-            startEngine()
-        } else if !trusted && tapStarted {
-            stopEngine()
+        // Judged by the tap itself, not by a flag of ours: it can fail to start
+        // right after the grant, or eject itself, and has to come back.
+        if trusted && !session.isRunning {
+            session.start()
+        } else if !trusted {
+            session.stop()
         }
     }
 
@@ -118,6 +117,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Updates
 
+    private func checkForUpdatesInBackground() {
+        guard updateInstaller == nil, installedVersion == nil else { return }
+        UpdateManager.shared.checkInBackground { [weak self] info in self?.presentUpdate(info) }
+    }
+
     private func checkForUpdates(userInitiated: Bool) {
         UpdateManager.shared.check(userInitiated: userInitiated) { [weak self] result in
             guard let self else { return }
@@ -138,6 +142,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var currentVersionString: String { UpdateManager.shared.currentVersion }
 
     private func presentUpdate(_ info: UpdateInfo) {
+        guard updateInstaller == nil else { return } // already on it
+        if installedVersion == info.version { promptRestart(info); return }
         let canInstall = UpdateInstaller.canInstallInPlace
         let alert = NSAlert()
         alert.messageText = L("update.available.title")
@@ -182,6 +188,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.dismissInstallUI()
             switch result {
             case .success:
+                self.installedVersion = info.version
                 self.promptRestart(info)
             case .failure(.cancelled):
                 break

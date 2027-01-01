@@ -10,7 +10,7 @@ enum KeyCodeNames {
 
     /// Keys that produce no useful character, or whose character is invisible.
     private static let special: [UInt16: String] = [
-        36: "↩", 48: "⇥", 49: "Espacio", 51: "⌫", 53: "⎋", 76: "⌤", 71: "⌧",
+        36: "↩", 48: "⇥", 51: "⌫", 53: "⎋", 76: "⌤", 71: "⌧",
         114: "?⃝", 115: "↖", 116: "⇞", 117: "⌦", 119: "↘", 121: "⇟",
         123: "←", 124: "→", 125: "↓", 126: "↑",
         122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6",
@@ -70,9 +70,10 @@ enum KeyCodeNames {
     }
 
     static func name(for keyCode: UInt16) -> String {
+        if keyCode == 49 { return L("key.space") }
         if let s = special[keyCode] { return s }
         if let c = layoutCharacter(for: keyCode) { return c }
-        return "Tecla \(keyCode)"
+        return Lf("key.unknown", Int(keyCode))
     }
 
     static func modifierGlyphs(_ flags: NSEvent.ModifierFlags) -> String {

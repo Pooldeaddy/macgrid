@@ -1,5 +1,10 @@
 import AppKit
 
+/// Top-left origin, so the scroll view opens at the top instead of the bottom.
+private final class FlippedView: NSView {
+    override var isFlipped: Bool { true }
+}
+
 /// A programmatically built preferences window.
 final class SettingsWindowController: NSWindowController {
 
@@ -20,7 +25,7 @@ final class SettingsWindowController: NSWindowController {
     private let endColorWell = NSColorWell()
     private let highlightColorWell = NSColorWell()
     private let hotkeyRecorder = KeyRecorderButton()
-    private let hotkeyWarning = NSTextField(labelWithString: "")
+    private let hotkeyWarning = NSTextField(wrappingLabelWithString: "")
 
     convenience init() {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 640),
@@ -39,6 +44,7 @@ final class SettingsWindowController: NSWindowController {
     }
 
     func showWindow() {
+        loadValues() // the menu may have changed things since the last time
         NSApp.activate(ignoringOtherApps: true)
         window?.center()
         showWindow(nil)
@@ -109,8 +115,12 @@ final class SettingsWindowController: NSWindowController {
         hotkeyRecorder.onRecord = { [weak self] code, mods in
             guard let self else { return }
             self.showHotkeyWarning(nil)          // clear any previous complaint
-            self.settings.hotkeyKeyCode = code   // triggers re-registration
-            self.settings.hotkeyModifiers = mods
+            // Batched: one by one, the new key would be registered for a moment with
+            // the old modifiers and could raise a false "already taken" warning.
+            self.settings.batch {
+                self.settings.hotkeyKeyCode = code
+                self.settings.hotkeyModifiers = mods
+            }
         }
         hotkeyRecorder.onRejected = { [weak self] reason in
             self?.showHotkeyWarning(reason)
@@ -131,6 +141,12 @@ final class SettingsWindowController: NSWindowController {
                                                name: HotkeyManager.registrationFailed,
                                                object: nil)
 
+        // The menu presets can change the grid while this window is open.
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(loadGridSize),
+                                               name: Settings.didChange,
+                                               object: nil)
+
         stack.addArrangedSubview(section(L("settings.section.system")))
         stack.addArrangedSubview(checkbox(L("settings.system.loginItem"), action: #selector(loginItemChanged), tag: 6))
 
@@ -138,7 +154,7 @@ final class SettingsWindowController: NSWindowController {
         scroll.hasVerticalScroller = true
         scroll.drawsBackground = false
         scroll.translatesAutoresizingMaskIntoConstraints = false
-        let doc = NSView()
+        let doc = FlippedView()
         doc.translatesAutoresizingMaskIntoConstraints = false
         doc.addSubview(stack)
         scroll.documentView = doc
@@ -208,11 +224,15 @@ final class SettingsWindowController: NSWindowController {
 
     // MARK: - Load values
 
-    private func loadValues() {
+    @objc private func loadGridSize() {
         columnsStepper.integerValue = settings.columns
         columnsLabel.stringValue = "\(settings.columns)"
         rowsStepper.integerValue = settings.rows
         rowsLabel.stringValue = "\(settings.rows)"
+    }
+
+    private func loadValues() {
+        loadGridSize()
         gutterSlider.doubleValue = Double(settings.gutter)
         marginSlider.doubleValue = Double(settings.margin)
         opacitySlider.doubleValue = Double(settings.backgroundOpacity)
@@ -274,5 +294,8 @@ final class SettingsWindowController: NSWindowController {
     @objc private func triggerLeftOptionChanged(_ s: NSButton) { settings.triggerLeftOption = s.state == .on }
     @objc private func triggerLeftRightChanged(_ s: NSButton) { settings.triggerLeftRight = s.state == .on }
     @objc private func hotkeyEnabledChanged(_ s: NSButton) { settings.hotkeyEnabled = s.state == .on }
-    @objc private func loginItemChanged(_ s: NSButton) { LoginItem.setEnabled(s.state == .on) }
+    @objc private func loginItemChanged(_ s: NSButton) {
+        LoginItem.setEnabled(s.state == .on)
+        s.state = LoginItem.isEnabled ? .on : .off // it may need the user's approval
+    }
 }

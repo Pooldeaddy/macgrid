@@ -74,6 +74,10 @@
 "update.error.title" = "確認できませんでした";
 "update.error.body" = "アップデートサーバに接続できませんでした。しばらくしてからもう一度お試しください。";
 
+/* Key names */
+"key.space" = "スペース";
+"key.unknown" = "キー %d";
+
 /* Hotkey validation */
 "hotkey.needsModifier" = "⌃、⌥、⌘ のいずれかを加えてください（単独のキーは入力中に反応します）。";
 "hotkey.unavailable" = "その組み合わせはシステムまたは他の App が使用中です。別のものをお試しください。";

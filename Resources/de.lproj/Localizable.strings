@@ -74,6 +74,10 @@
 "update.error.title" = "Prüfung fehlgeschlagen";
 "update.error.body" = "Der Update-Server ist nicht erreichbar. Bitte versuche es später erneut.";
 
+/* Key names */
+"key.space" = "Leertaste";
+"key.unknown" = "Taste %d";
+
 /* Hotkey validation */
 "hotkey.needsModifier" = "Füge ⌃, ⌥ oder ⌘ hinzu (eine Taste allein würde beim Tippen auslösen).";
 "hotkey.unavailable" = "Diese Kombination wird bereits vom System oder einer anderen App benutzt. Versuche eine andere.";

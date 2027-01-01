@@ -66,7 +66,10 @@ codesign --verify --strict --verbose=2 "$APP"
 
 echo "▶ 4/6  Package DMG"
 rm -f "$DMG"
-hdiutil create -volname "$APP_NAME" -srcfolder "$APP" -ov -format UDZO "$DMG"
+STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
+ditto "$APP" "$STAGE/$APP_NAME.app"
+ln -s /Applications "$STAGE/Applications"   # drag-to-install target
+hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
 
 echo "▶ 5/6  Notarize (uploads to Apple, waits for result)"
 xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait

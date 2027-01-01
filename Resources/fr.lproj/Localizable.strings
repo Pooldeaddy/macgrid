@@ -74,6 +74,10 @@
 "update.error.title" = "Impossible de vérifier";
 "update.error.body" = "Impossible de contacter le serveur de mises à jour. Réessayez plus tard.";
 
+/* Key names */
+"key.space" = "Espace";
+"key.unknown" = "Touche %d";
+
 /* Hotkey validation */
 "hotkey.needsModifier" = "Ajoutez ⌃, ⌥ ou ⌘ à la combinaison (une touche seule se déclencherait en tapant).";
 "hotkey.unavailable" = "Cette combinaison est déjà utilisée par le système ou une autre app. Essayez-en une autre.";

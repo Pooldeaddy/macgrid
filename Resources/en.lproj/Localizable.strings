@@ -74,6 +74,10 @@
 "update.error.title" = "Couldn’t check for updates";
 "update.error.body" = "Couldn’t reach the update server. Please try again later.";
 
+/* Key names */
+"key.space" = "Space";
+"key.unknown" = "Key %d";
+
 /* Hotkey validation */
 "hotkey.needsModifier" = "Add ⌃, ⌥ or ⌘ to the combination (a bare key would fire while typing).";
 "hotkey.unavailable" = "That combination is already used by the system or another app. Try a different one.";

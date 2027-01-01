@@ -13,6 +13,9 @@ protocol MouseTapDelegate: AnyObject {
     func mouseDragged(atQuartz point: CGPoint) -> Bool
     func mouseUp(_ button: TapMouseButton, atQuartz point: CGPoint) -> Bool
     func escapePressed() -> Bool
+    /// The tap was disabled for a moment or removed: events may have been missed
+    /// (a button release, for instance), so no gesture in progress can be trusted.
+    func tapInterrupted()
 }
 
 /// A `CGEventTap` that reports raw mouse button and Escape-key events. It does
@@ -41,6 +44,13 @@ final class MouseTapController {
     /// event is already stuttering, so we bail out well before it.
     private static let callbackBudget: CFTimeInterval = 0.3
     private var slowCallbacks = 0
+
+    /// After ejecting ourselves we stay out for a while, then may be started again:
+    /// a single hung app must not leave macGrid dead until the user restarts it.
+    private static let ejectionCooldown: CFTimeInterval = 30
+    private var ejectedAt: CFTimeInterval?
+
+    var isRunning: Bool { eventTap != nil }
 
     private let escapeKeyCode: Int64 = 53
 
@@ -121,6 +131,8 @@ final class MouseTapController {
     @discardableResult
     func start() -> Bool {
         guard eventTap == nil else { return true }
+        if let ejectedAt, CACurrentMediaTime() - ejectedAt < Self.ejectionCooldown { return false }
+        ejectedAt = nil
         guard let (tap, source) = makeTap(mask: Self.mouseMask) else { return false }
         eventTap = tap
         runLoopSource = source
@@ -147,16 +159,21 @@ final class MouseTapController {
     /// answering it, so every system event stalls on its timeout — mouse and
     /// keyboard included. That is a system-wide input freeze caused by us.
     func stop() {
+        let wasRunning = isRunning
         tearDown(&keyTap, &keySource)
         tearDown(&eventTap, &runLoopSource)
         slowCallbacks = 0
+        if wasRunning { delegate?.tapInterrupted() }
     }
 
     /// Called by the permission monitor. Losing the permission ejects us from the
     /// input path immediately instead of waiting for an event to notice.
     func setTrusted(_ value: Bool) {
         trusted = value
-        if !value { stop() }
+        if !value {
+            stop()
+            ejectedAt = nil // not our fault: start again as soon as it's granted
+        }
     }
 
     /// Leaves the input path *right now* (safe to call from inside the callback)
@@ -165,6 +182,7 @@ final class MouseTapController {
     private func eject(reason: String) {
         if let tap = eventTap { CGEvent.tapEnable(tap: tap, enable: false) }
         if let tap = keyTap { CGEvent.tapEnable(tap: tap, enable: false) }
+        ejectedAt = CACurrentMediaTime()
         NSLog("macGrid: event tap ejected from the input path (\(reason))")
         DispatchQueue.main.async { [weak self] in self?.stop() }
     }
@@ -183,6 +201,7 @@ final class MouseTapController {
         if trusted && slowCallbacks == 0 {
             if let tap = eventTap { CGEvent.tapEnable(tap: tap, enable: true) }
             if let tap = keyTap { CGEvent.tapEnable(tap: tap, enable: true) }
+            delegate?.tapInterrupted()
         } else {
             eject(reason: trusted ? "repeated timeouts" : "permission revoked")
         }

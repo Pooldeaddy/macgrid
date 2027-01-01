@@ -68,7 +68,10 @@ struct GridGeometry {
         let top = area.maxY - CGFloat(rowMin) * cellHeight
         let height = CGFloat(rowMax - rowMin + 1) * cellHeight
         let rect = CGRect(x: x, y: top - height, width: width, height: height)
-        return rect.insetBy(dx: gutter / 2, dy: gutter / 2)
+        // A dense grid with a wide gutter would inset past the centre, which turns
+        // the rect into CGRect.null (infinite origin): always leave something.
+        return rect.insetBy(dx: min(gutter / 2, max(0, (rect.width - 1) / 2)),
+                            dy: min(gutter / 2, max(0, (rect.height - 1) / 2)))
     }
 
     private func clamp(_ v: Int, _ lo: Int, _ hi: Int) -> Int {

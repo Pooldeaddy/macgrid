@@ -65,6 +65,9 @@ sistema**. Un fallo aquí deja al usuario sin ratón ni teclado. Reglas:
 - **Watchdog**: si un callback tarda > 0,3 s dos veces seguidas, el tap se **auto-expulsa**
   (`eject`): desactiva síncronamente y desmonta en main. Preferimos perder los gestos a degradar
   la entrada de todo el sistema.
+  Tras 30 s, el monitor de permisos lo vuelve a arrancar (`session.isRunning`).
+- Si el tap se interrumpe o se desmonta, `tapInterrupted()` **cierra la sesión**: puede haberse
+  perdido un evento de soltar botón y la rejilla se quedaría en pantalla.
 - Al revocar el permiso en caliente hay que salir del camino **ya**, sin esperar al siguiente
   evento: `syncPermissionState` empuja `setTrusted(false)`.
 - `applicationWillTerminate` desmonta el tap: no dejar puertos huérfanos al salir.

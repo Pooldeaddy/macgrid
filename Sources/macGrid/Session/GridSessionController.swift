@@ -52,21 +52,29 @@ final class GridSessionController: NSObject, MouseTapDelegate {
 
     // Edge-snap drag tracking (title-bar drag towards a screen edge/corner).
     private var dragWindow: AXUIElement?
-    private var dragWindowSize: CGSize?
+    private var dragWindowFrame: CGRect?
     private var dragStartPoint: CGPoint?
     private var dragArmed = false
     private var isDraggingWindow = false
+    private var windowMoveConfirmed = false
+    private var lastMoveCheck: CFTimeInterval = 0
     private var snapZone: SnapZone = .none
     private var snapScreen: NSScreen?
     private let titleBarBand: CGFloat = 40
 
     // MARK: - Lifecycle
 
-    func start() {
+    /// False when the tap could not be created yet, or was ejected and is still
+    /// cooling down. Safe to call again later.
+    @discardableResult
+    func start() -> Bool {
         hotkey.onPressed = { [weak self] in self?.toggleKeyboardSession() }
-        _ = mouseTap.start()
+        guard mouseTap.start() else { return false }
         reloadConfiguration()
+        return true
     }
+
+    var isRunning: Bool { mouseTap.isRunning }
 
     /// Restarts the hotkey registration after a settings change.
     func reloadConfiguration() {
@@ -76,11 +84,6 @@ final class GridSessionController: NSObject, MouseTapDelegate {
             hotkey.register(keyCode: s.hotkeyKeyCode, modifiers: s.hotkeyModifiers)
         }
         overlay.refresh()
-    }
-
-    func restartTapIfNeeded() {
-        mouseTap.stop()
-        _ = mouseTap.start()
     }
 
     /// Tears the engine down (used when Accessibility permission is revoked at
@@ -102,7 +105,8 @@ final class GridSessionController: NSObject, MouseTapDelegate {
     // MARK: - Keyboard mode
 
     private func toggleKeyboardSession() {
-        guard Settings.shared.enabled else { return }
+        // Without the tap there is no way to paint nor to catch ⎋.
+        guard Settings.shared.enabled, mouseTap.isRunning else { return }
         switch mode {
         case .keyboardArmed, .keyboardPainting:
             cancelSession()
@@ -216,14 +220,20 @@ final class GridSessionController: NSObject, MouseTapDelegate {
 
     func escapePressed() -> Bool {
         guard mode != .idle else { return false }
-        // Restore the window to where it started.
-        if let target, let originalFrame {
-            AccessibilityManager.setFrame(originalFrame, of: target)
-        }
-        finish()
+        cancelSession()
         // If a mouse button is still held (e.g. cancelling a chord), swallow it.
         if leftDown || rightDown { draining = true }
         return true
+    }
+
+    /// Forget the buttons we believed were held and drop any session, so a lost
+    /// release can't leave the grid stuck on screen or a phantom button pressed.
+    func tapInterrupted() {
+        leftDown = false
+        rightDown = false
+        draining = false
+        resetDrag()
+        if mode.isPainting || (mode != .idle && !mouseTap.isRunning) { cancelSession() }
     }
 
     // MARK: - Painting
@@ -307,9 +317,12 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         AccessibilityManager.setFrameCoalesced(rect, of: target, robust: true)
     }
 
+    /// Puts the window back where it started and closes the session. It goes
+    /// through the same queue as the live updates: done directly, a live frame
+    /// still in flight would land afterwards and undo the restore.
     private func cancelSession() {
         if let target, let originalFrame {
-            AccessibilityManager.setFrame(originalFrame, of: target)
+            AccessibilityManager.setFrameCoalesced(originalFrame, of: target, robust: true)
         }
         finish()
     }
@@ -339,7 +352,7 @@ final class GridSessionController: NSObject, MouseTapDelegate {
             && point.x >= frame.minX && point.x <= frame.maxX
         guard inTitleBar else { return }
         dragWindow = window
-        dragWindowSize = frame.size
+        dragWindowFrame = frame
         dragStartPoint = point
         dragArmed = true
         isDraggingWindow = false
@@ -347,8 +360,9 @@ final class GridSessionController: NSObject, MouseTapDelegate {
         snapScreen = nil
     }
 
-    /// Track the drag and preview the target zone. No Accessibility calls here —
-    /// this runs on every mouse-moved event.
+    /// Track the drag and preview the target zone. This runs on every mouse-moved
+    /// event, so it only asks Accessibility (throttled) near an edge, and only
+    /// until the window is known to be moving.
     private func updateDragTracking(at point: CGPoint) {
         guard dragArmed, let start = dragStartPoint else { return }
         if !isDraggingWindow {
@@ -363,34 +377,63 @@ final class GridSessionController: NSObject, MouseTapDelegate {
                                    threshold: s.edgeSnapThreshold, corners: s.edgeSnapCorners,
                                    centerEdge: s.centerEdge)
         guard zone != snapZone || snapScreen?.frame != screen.frame else { return }
+        if zone != .none, !isWindowMoving() { return } // asked again on the next event
         snapZone = zone
         snapScreen = screen
         if zone == .none {
             snapPreview.hide()
         } else {
-            snapPreview.show(cocoaRect: zone.cocoaFrame(for: screen, windowSize: dragWindowSize))
+            snapPreview.show(cocoaRect: zone.cocoaFrame(for: screen, windowSize: dragWindowFrame?.size))
         }
+    }
+
+    /// Whether the drag is really moving the window. The title-bar band also holds
+    /// browser tabs, toolbars and the top resize edge, and dragging those towards
+    /// a screen edge must not snap the whole window.
+    private func isWindowMoving() -> Bool {
+        if windowMoveConfirmed { return true }
+        let now = CACurrentMediaTime()
+        guard now - lastMoveCheck >= 0.1, let window = dragWindow, let before = dragWindowFrame else { return false }
+        lastMoveCheck = now
+        guard let after = AccessibilityManager.frame(of: window) else { return false }
+        windowMoveConfirmed = Self.isMove(from: before, to: after)
+        return windowMoveConfirmed
+    }
+
+    /// Tells a move from a resize. The size alone isn't enough: macOS gives a
+    /// tiled window its old size back when it is dragged away. A resize from the
+    /// top band always keeps the bottom edge and one of the sides in place.
+    static func isMove(from a: CGRect, to b: CGRect) -> Bool {
+        func same(_ x: CGFloat, _ y: CGFloat) -> Bool { abs(x - y) < 1 }
+        if same(a.minX, b.minX) && same(a.minY, b.minY) { return false }
+        let sameSize = same(a.width, b.width) && same(a.height, b.height)
+        let resized = !sameSize && same(a.maxY, b.maxY) && (same(a.minX, b.minX) || same(a.maxX, b.maxX))
+        return !resized
     }
 
     private func finishDragTracking(at point: CGPoint) {
         defer { resetDrag() }
+        lastMoveCheck = 0
+        updateDragTracking(at: point) // a quick flick may end before any check
         guard dragArmed, isDraggingWindow, snapZone != .none,
               let window = dragWindow, let screen = snapScreen else { return }
         let quartzRect = CoordinateSpace.quartz(
-            fromCocoa: snapZone.cocoaFrame(for: screen, windowSize: dragWindowSize))
+            fromCocoa: snapZone.cocoaFrame(for: screen, windowSize: dragWindowFrame?.size))
         // Apply just after the app finishes dropping the window, so we win.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) {
-            AccessibilityManager.setFrame(quartzRect, of: window)
+            AccessibilityManager.setFrameCoalesced(quartzRect, of: window, robust: true)
         }
     }
 
     private func resetDrag() {
         snapPreview.hide()
         dragWindow = nil
-        dragWindowSize = nil
+        dragWindowFrame = nil
         dragStartPoint = nil
         dragArmed = false
         isDraggingWindow = false
+        windowMoveConfirmed = false
+        lastMoveCheck = 0
         snapZone = .none
         snapScreen = nil
     }
